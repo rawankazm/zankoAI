@@ -1172,47 +1172,57 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       // Min Cutoff Badge
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _isParallel
-                                              ? warmGold.withValues(alpha: 0.2)
-                                              : const Color(0xFFE2EDFB),
-                                          borderRadius: BorderRadius.circular(
-                                            10,
+                                      Flexible(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 5,
                                           ),
-                                          border: Border.all(
+                                          decoration: BoxDecoration(
                                             color: _isParallel
-                                                ? const Color(
-                                                    0xFFB59300,
-                                                  ).withValues(alpha: 0.3)
-                                                : primaryBlue.withValues(
-                                                    alpha: 0.25,
-                                                  ),
-                                            width: 1,
+                                                ? warmGold.withValues(
+                                                    alpha: 0.2,
+                                                  )
+                                                : const Color(0xFFE2EDFB),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                            border: Border.all(
+                                              color: _isParallel
+                                                  ? const Color(
+                                                      0xFFB59300,
+                                                    ).withValues(alpha: 0.3)
+                                                  : primaryBlue.withValues(
+                                                      alpha: 0.25,
+                                                    ),
+                                              width: 1,
+                                            ),
                                           ),
-                                        ),
-                                        child: Text(
-                                          _isParallel
-                                              ? '${t('parallel_label')}: %$cutoff (${t('general_label')}: %${dept.minMark})'
-                                              : '${t('min_mark_label')}: %$cutoff${dept.eveningMinMark != null ? ' | ${_l(langProvider, en: 'Evening', ar: 'مسائي', ku: 'ئێواران')}: %${dept.eveningMinMark}' : ''}',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 11.5,
-                                            color: _isParallel
-                                                ? const Color(0xFF8A6C00)
-                                                : primaryBlue,
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: AlignmentDirectional
+                                                .centerStart,
+                                            child: Text(
+                                              _isParallel
+                                                  ? '${t('parallel_label')}: %$cutoff (${t('general_label')}: %${dept.minMark})'
+                                                  : '${t('min_mark_label')}: %$cutoff${dept.eveningMinMark != null ? ' | ${_l(langProvider, en: 'Evening', ar: 'مسائي', ku: 'ئێواران')}: %${dept.eveningMinMark}' : ''}',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 11.5,
+                                                color: _isParallel
+                                                    ? const Color(0xFF8A6C00)
+                                                    : primaryBlue,
+                                              ),
+                                              maxLines: 1,
+                                            ),
                                           ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      const Spacer(),
+                                      const SizedBox(width: 8),
                                       // City Pin
                                       Container(
                                         padding: const EdgeInsets.symmetric(
