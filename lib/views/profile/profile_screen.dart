@@ -1528,10 +1528,17 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
           decoration: BoxDecoration(
-            color: isDark ? ZankoColors.darkCard : Colors.white,
+            color: isDark ? const Color(0xFF12151C) : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.05),
+              ),
+            ),
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -1539,80 +1546,116 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Container(
                   width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.grey[700] : Colors.grey[300],
-                  borderRadius: BorderRadius.circular(10),
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.16)
+                        : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              // App Logo
-              Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ZankoColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                const SizedBox(height: 22),
+                // App Logo with subtle ambient glow
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: ZankoColors.primary.withValues(alpha: 0.25),
+                      width: 1.5,
                     ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Icon(
-                      CupertinoIcons.sparkles,
-                      color: ZankoColors.primary,
-                      size: 50,
+                    boxShadow: [
+                      BoxShadow(
+                        color: ZankoColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 24,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        CupertinoIcons.sparkles,
+                        color: ZankoColors.primary,
+                        size: 46,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'ZankoAI',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : ZankoColors.textPrimary,
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'ZankoAI',
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
+                        color: isDark ? Colors.white : ZankoColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ZankoColors.primary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: ZankoColors.primary.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        'v${AppVersionService.currentAppVersion}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: ZankoColors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _l(
-                  lang,
-                  en: 'Version v${AppVersionService.currentAppVersion} • Official Kurdistan Student AI Companion',
-                  ar: 'الإصدار v${AppVersionService.currentAppVersion} • المساعد الذكي الرسمي لطلاب الجامعات',
-                  ku: 'وەشانی v${AppVersionService.currentAppVersion} • Official Kurdistan Student AI Companion',
+                const SizedBox(height: 6),
+                Text(
+                  _l(
+                    lang,
+                    en: 'Official Kurdistan Student AI Companion',
+                    ar: 'المساعد الذكي الرسمي لطلاب الجامعات',
+                    ku: 'یارمەتیدەری فەرمی زیرەکی قوتابیانی کوردستان',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: ZankoColors.primary,
+                const SizedBox(height: 14),
+                Text(
+                  _l(
+                    lang,
+                    en: 'The first and most advanced AI app for university and institute students in Kurdistan. Your primary companion for explaining lectures, generating exams, and smart quizzes.',
+                    ar: 'التطبيق الأول والأكثر تطوراً للذكاء الاصطناعي لطلاب الجامعات والمعاهد في إقليم كردستان. مساعدك الرئيسي لشرح المحاضرات، إنشاء الاختبارات، وحل الكويزات الذكية.',
+                    ku: 'یەکەمین و پێشکەوتووترین ئەپی ژیری دەستکرد بۆ قوتابیانی زانکۆ و پەیمانگاکانی هەرێمی کوردستان. یارمەتیدەری سەرەکییت بۆ شیکردنەوەی وانەکان، دروستکردنی تاقیکردنەوە، و ئەنجامدانی کویزی زیرەک.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12.8,
+                    color: isDark ? Colors.grey[300] : ZankoColors.textSecondary,
+                    height: 1.55,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _l(
-                  lang,
-                  en: 'The first and most advanced AI app for university and institute students in Kurdistan. Your primary companion for explaining lectures, generating exams, and smart quizzes.',
-                  ar: 'التطبيق الأول والأكثر تطوراً للذكاء الاصطناعي لطلاب الجامعات والمعاهد في إقليم كردستان. مساعدك الرئيسي لشرح المحاضرات، إنشاء الاختبارات، وحل الكويزات الذكية.',
-                  ku: 'یەکەمین و پێشکەوتووترین ئەپی ژیری دەستکرد بۆ قوتابیانی زانکۆ و پەیمانگاکانی هەرێمی کوردستان. یارمەتیدەری سەرەکییت بۆ شیکردنەوەی وانەکان، دروستکردنی تاقیکردنەوە، و ئەنجامدانی کویزی زیرەک.',
-                ),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? Colors.grey[300] : ZankoColors.textSecondary,
-                  height: 1.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              // Check for Updates Button
+                const SizedBox(height: 18),
+                // Check for Updates Button
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -1687,85 +1730,129 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: ZankoColors.primary,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.black.withValues(alpha: 0.2)
-                      : Colors.grey[100],
-                  borderRadius: BorderRadius.circular(14),
+                      ? Colors.white.withValues(alpha: 0.04)
+                      : const Color(0xFFF6F8FC),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.07)
+                        : Colors.black.withValues(alpha: 0.05),
+                  ),
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      _l(
-                        lang,
-                        en: 'Developers',
-                        ar: 'المطورون',
-                        ku: 'گەشەپێدەران',
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: ZankoColors.primary,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.code_rounded,
+                          size: 15,
+                          color: ZankoColors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _l(
+                            lang,
+                            en: 'Developers',
+                            ar: 'المطورون',
+                            ku: 'گەشەپێدەران',
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.grey[200] : ZankoColors.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 6,
-                      children:
-                          const [
-                            'Ayub Muhammed',
-                            'Rawan Kazim',
-                            'Jihad Jamal',
-                            'Paywand Mhedin',
-                          ].map((name) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
+                    const SizedBox(height: 10),
+                    for (final row in const [
+                      ['Ayub Muhammed', 'Rawan Kazim'],
+                      ['Jihad Jamal', 'Paywand Mhedin'],
+                    ]) ...[
+                      Row(
+                        children: [
+                          for (int i = 0; i < row.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
                                   color: isDark
-                                      ? Colors.white.withValues(alpha: 0.08)
-                                      : Colors.grey[300]!,
+                                      ? Colors.white.withValues(alpha: 0.05)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.07)
+                                        : Colors.grey[200]!,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 24,
+                                      height: 24,
+                                      decoration: BoxDecoration(
+                                        color: ZankoColors.primary.withValues(
+                                          alpha: 0.16,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        row[i][0],
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: ZankoColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        row[i],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? Colors.grey[200]
+                                              : ZankoColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              child: Text(
-                                name,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? Colors.grey[200]
-                                      : ZankoColors.textPrimary,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (row[0] == 'Ayub Muhammed') const SizedBox(height: 8),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -1775,14 +1862,14 @@ class ProfileScreen extends StatelessWidget {
                       closeCtx,
                       listen: false,
                     );
-                    return OutlinedButton(
+                    return TextButton(
                       onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: isDark ? Colors.grey[700]! : Colors.grey[300]!,
-                        ),
+                      style: TextButton.styleFrom(
+                        backgroundColor: isDark
+                            ? Colors.white.withValues(alpha: 0.07)
+                            : Colors.grey[100],
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: Text(
@@ -1790,7 +1877,7 @@ class ProfileScreen extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isDark
-                              ? Colors.white
+                              ? Colors.grey[200]
                               : ZankoColors.textPrimary,
                         ),
                       ),
