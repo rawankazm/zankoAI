@@ -253,7 +253,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     ku: 'زمان هەڵبژێرە',
                   ),
                   style: const TextStyle(
-                    fontFamily: 'K24KurdishBold',
+                    fontFamily: 'DroidKufi',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
@@ -334,9 +334,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 Text(
                   nativeName,
                   style: TextStyle(
-                    fontFamily: lang == AppLanguage.english
-                        ? null
-                        : 'K24KurdishBold',
+                    fontFamily: 'DroidKufi',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: isSelected
@@ -472,6 +470,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                         Text(
                                           _getLanguageShortName(currentLang),
                                           style: const TextStyle(
+                                            fontFamily: 'DroidKufi',
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                             color: Color(0xFF0F172A),
@@ -591,10 +590,6 @@ class _OnboardPageView extends StatelessWidget {
     final maxIllustrationH = (screenHeight * 0.32).clamp(170.0, 240.0);
     final maxIllustrationW = (screenWidth * 0.65).clamp(170.0, 240.0);
 
-    final isKurdish = language == AppLanguage.kurdish ||
-        language == AppLanguage.kurdishBadini;
-    final headlineFont = isKurdish ? 'K24KurdishBold' : 'NotoSansArabic';
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -653,10 +648,9 @@ class _OnboardPageView extends StatelessWidget {
               Text(
                 data.headlineLine1,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: headlineFont,
-                  fontFamilyFallback: const ['NotoSansArabic', 'DroidKufi'],
-                  color: const Color(0xFF0F172A),
+                style: const TextStyle(
+                  fontFamily: 'DroidKufi',
+                  color: Color(0xFF0F172A),
                   fontSize: 27,
                   fontWeight: FontWeight.w700,
                   height: 1.35,
@@ -668,8 +662,7 @@ class _OnboardPageView extends StatelessWidget {
                 data.headlineLine2,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: headlineFont,
-                  fontFamilyFallback: const ['NotoSansArabic', 'DroidKufi'],
+                  fontFamily: 'DroidKufi',
                   color: const Color(0xFF0A63D8),
                   fontSize: 27,
                   fontWeight: FontWeight.w700,
@@ -692,8 +685,7 @@ class _OnboardPageView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 3,
                   style: const TextStyle(
-                    fontFamily: 'NotoSansArabic',
-                    fontFamilyFallback: ['DroidKufi', 'K24KurdishBold'],
+                    fontFamily: 'DroidKufi',
                     color: Color(0xFF475569),
                     fontSize: 14.5,
                     height: 1.7,
@@ -752,7 +744,7 @@ class _BottomNavigationRow extends StatelessWidget {
             child: Text(
               skipLabel,
               style: const TextStyle(
-                fontFamily: 'NotoSansArabic',
+                fontFamily: 'DroidKufi',
                 color: Color(0xFF64748B),
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -906,8 +898,7 @@ class _AnimatedNextButtonState extends State<_AnimatedNextButton>
                   Text(
                     widget.label,
                     style: const TextStyle(
-                      fontFamily: 'NotoSansArabic',
-                      fontFamilyFallback: ['K24KurdishBold', 'DroidKufi'],
+                      fontFamily: 'DroidKufi',
                       color: Colors.white,
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
