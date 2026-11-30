@@ -5,6 +5,7 @@ import '../../services/ai_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_provider.dart';
 import '../../utils/math_text_cleaner.dart';
+import '../../widgets/ai_message_content.dart';
 import '../../widgets/ad_banner_widget.dart';
 
 class AiTeacherScreen extends StatefulWidget {
@@ -305,9 +306,12 @@ class _AiTeacherScreenState extends State<AiTeacherScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            cleanMathAndDollarSigns(message['content']!),
-                            style: TextStyle(
+                          AiMessageContent(
+                            content: cleanMathAndDollarSigns(
+                              message['content']!,
+                            ),
+                            isUser: isUser,
+                            textStyle: TextStyle(
                               color: isUser
                                   ? Colors.white
                                   : theme.colorScheme.onSurfaceVariant,

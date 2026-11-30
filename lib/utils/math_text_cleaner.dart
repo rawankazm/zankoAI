@@ -5,9 +5,34 @@ library;
 
 /// Cleans raw LaTeX math formatting and removes all dollar signs ($)
 /// so that mathematics render cleanly in Kurdish and right-to-left UI.
+/// Fenced code blocks (```...```) are preserved verbatim so indentation
+/// and code symbols (such as `$`) are not altered.
 String cleanMathAndDollarSigns(String text) {
   if (text.isEmpty) return text;
 
+  final codeBlockRegex = RegExp(r'```[\s\S]*?(?:```|$)');
+  final matches = codeBlockRegex.allMatches(text).toList();
+  if (matches.isEmpty) {
+    return _cleanMathSegment(text);
+  }
+
+  final buffer = StringBuffer();
+  int lastEnd = 0;
+  for (final match in matches) {
+    if (match.start > lastEnd) {
+      buffer.write(_cleanMathSegment(text.substring(lastEnd, match.start)));
+    }
+    buffer.write(match.group(0));
+    lastEnd = match.end;
+  }
+  if (lastEnd < text.length) {
+    buffer.write(_cleanMathSegment(text.substring(lastEnd)));
+  }
+  return buffer.toString();
+}
+
+String _cleanMathSegment(String text) {
+  if (text.isEmpty) return text;
   String result = text;
 
   // 1. Normalize escaped dollar signs and multi-dollar signs

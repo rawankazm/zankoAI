@@ -625,117 +625,126 @@ class _AIHeroCardState extends State<AIHeroCard> with TickerProviderStateMixin {
               ),
             ),
           ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      langProvider.translate('ai_tutor_hero_title'),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: isDark ? Colors.white : const Color(0xFF17191F),
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      langProvider.translate('ai_tutor_subtitle'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: isDark
-                            ? const Color(0xFFA6ACB8)
-                            : const Color(0xFF6B7280),
-                        height: 1.35,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 14),
-                    GestureDetector(
-                      onTap: widget.onStartLearning,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF035EC2),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF035EC2,
-                              ).withValues(alpha: 0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${langProvider.translate('nav_ai_teacher')} ✨',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrowRight01,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              // Interactive 3D Floating Robot
-              GestureDetector(
-                onTap: _onRobotTap,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([
-                    _floatAnimation,
-                    _punchController,
-                  ]),
-                  builder: (context, child) {
-                    return Transform.translate(
-                      offset: Offset(0, _floatAnimation.value),
-                      child: Transform.scale(
-                        scale: _punchScale.value,
-                        child: SizedBox(
-                          width: 175,
-                          height: 175,
-                          child: Image.asset(
-                            'assets/images/robot.png',
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const HugeIcon(
-                                icon: HugeIcons.strokeRoundedAiMagic,
-                                size: 72,
-                                color: Color(0xFF035EC2),
-                              );
-                            },
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final robotSize = (constraints.maxWidth * 0.45).clamp(110.0, 175.0);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          langProvider.translate('ai_tutor_hero_title'),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: isDark ? Colors.white : const Color(0xFF17191F),
+                            height: 1.25,
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+                        const SizedBox(height: 6),
+                        Text(
+                          langProvider.translate('ai_tutor_subtitle'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: isDark
+                                ? const Color(0xFFA6ACB8)
+                                : const Color(0xFF6B7280),
+                            height: 1.35,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 14),
+                        GestureDetector(
+                          onTap: widget.onStartLearning,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF035EC2),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF035EC2,
+                                  ).withValues(alpha: 0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    '${langProvider.translate('nav_ai_teacher')} ✨',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  // Interactive 3D Floating Robot
+                  GestureDetector(
+                    onTap: _onRobotTap,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _floatAnimation,
+                        _punchController,
+                      ]),
+                      builder: (context, child) {
+                        return Transform.translate(
+                          offset: Offset(0, _floatAnimation.value),
+                          child: Transform.scale(
+                            scale: _punchScale.value,
+                            child: SizedBox(
+                              width: robotSize,
+                              height: robotSize,
+                              child: Image.asset(
+                                'assets/images/robot.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const HugeIcon(
+                                    icon: HugeIcons.strokeRoundedAiMagic,
+                                    size: 72,
+                                    color: Color(0xFF035EC2),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

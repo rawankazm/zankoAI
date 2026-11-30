@@ -21,6 +21,7 @@ import '../../models/note_model.dart';
 import '../../theme.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../widgets/apple_ui_components.dart';
+import '../../widgets/ai_message_content.dart';
 import '../../widgets/ad_banner_widget.dart';
 import '../payment/vip_upgrade_sheet.dart';
 import '../../utils/math_text_cleaner.dart';
@@ -2326,15 +2327,10 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
                         ],
 
                         if (content.isNotEmpty)
-                          Text(
-                            content,
-                            textDirection: _isRtlText(content)
-                                ? TextDirection.rtl
-                                : TextDirection.ltr,
-                            textAlign: _isRtlText(content)
-                                ? TextAlign.right
-                                : TextAlign.left,
-                            style: TextStyle(
+                          AiMessageContent(
+                            content: content,
+                            isUser: isUser,
+                            textStyle: TextStyle(
                               fontSize: 13.2,
                               height: 1.55,
                               fontWeight: isUser
