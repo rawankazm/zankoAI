@@ -355,35 +355,15 @@ class _MindMapViewState extends State<MindMapView> {
                                           width: size,
                                           height: size,
                                           decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: node.depth == 0
-                                                  ? [
-                                                      theme.colorScheme.primary,
-                                                      theme
-                                                          .colorScheme
-                                                          .secondary,
-                                                    ]
-                                                  : (node.depth == 1
-                                                        ? [
-                                                            theme
-                                                                .colorScheme
-                                                                .tertiary,
-                                                            theme
-                                                                .colorScheme
-                                                                .tertiary
-                                                                .withValues(
-                                                                  alpha: 0.7,
-                                                                ),
-                                                          ]
-                                                        : [
-                                                            Colors
-                                                                .blueGrey
-                                                                .shade700,
-                                                            Colors
-                                                                .blueGrey
-                                                                .shade500,
-                                                          ]),
-                                            ),
+                                            color: node.depth == 0
+                                                ? theme.colorScheme.primary
+                                                : (node.depth == 1
+                                                      ? theme
+                                                            .colorScheme
+                                                            .tertiary
+                                                      : Colors
+                                                            .blueGrey
+                                                            .shade700),
                                             shape: BoxShape.circle,
                                             boxShadow: [
                                               BoxShadow(

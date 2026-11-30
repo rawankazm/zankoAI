@@ -184,13 +184,6 @@ class _CoursesScreenState extends State<CoursesScreen> {
     return sum / _courses.length;
   }
 
-  int get _inProgressCount => _courses
-      .where((c) => ((c['progress'] as num?)?.toDouble() ?? 0.0) < 1.0)
-      .length;
-  int get _completedCount => _courses
-      .where((c) => ((c['progress'] as num?)?.toDouble() ?? 0.0) >= 1.0)
-      .length;
-
   Map<String, dynamic>? get _nextUpcomingExamInfo {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -758,11 +751,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       child: Container(
                         height: 52,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [_primaryBlue, Color(0xFF024A9B)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: _primaryBlue,
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
@@ -960,11 +949,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [_primaryBlue, Color(0xFF024A9B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: _primaryBlue,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
@@ -999,13 +984,16 @@ class _CoursesScreenState extends State<CoursesScreen> {
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: _isLoading
             ? const Center(child: CupertinoActivityIndicator(radius: 14))
             : ListView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 24,
                 ),
                 children: [
                   // ─── 1. Academic Performance Dashboard ──────────────────
@@ -1084,19 +1072,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: isDark
-                                ? [
-                                    const Color(0xFF0F2B54),
-                                    const Color(0xFF131D2D),
-                                  ]
-                                : [
-                                    const Color(0xFFE3F0FF),
-                                    const Color(0xFFF1F6FD),
-                                  ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: isDark
+                              ? const Color(0xFF0F2B54)
+                              : const Color(0xFFEAF3FE),
                           borderRadius: BorderRadius.circular(22),
                           border: Border.all(
                             color: _primaryBlue.withValues(
@@ -1189,11 +1167,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                                   width: 48,
                                   height: 48,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [_primaryBlue, _azureCyan],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
+                                    color: _primaryBlue,
                                     borderRadius: BorderRadius.circular(16),
                                     boxShadow: [
                                       BoxShadow(
@@ -1379,21 +1353,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       children: [
                         _buildFilterPill(
                           label: langProvider.translate('filter_all'),
-                          count: _courses.length,
                           value: 'all',
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildFilterPill(
                           label: langProvider.translate('filter_in_progress'),
-                          count: _inProgressCount,
                           value: 'in_progress',
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildFilterPill(
                           label: langProvider.translate('filter_completed'),
-                          count: _completedCount,
                           value: 'completed',
                           isDark: isDark,
                         ),
@@ -1539,7 +1510,6 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   Widget _buildFilterPill({
     required String label,
-    required int count,
     required String value,
     required bool isDark,
   }) {
@@ -1553,15 +1523,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [_primaryBlue, Color(0xFF024A9B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
           color: isSelected
-              ? null
+              ? _primaryBlue
               : (isDark ? const Color(0xFF171B23) : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
@@ -1580,44 +1543,17 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 ]
               : [],
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? Colors.white
-                    : (isDark
-                          ? const Color(0xFFA6ACB8)
-                          : const Color(0xFF64748B)),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? Colors.white.withValues(alpha: 0.25)
-                    : (isDark
-                          ? const Color(0xFF262C36)
-                          : const Color(0xFFE2E8F0)),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected
-                      ? Colors.white
-                      : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                ),
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            color: isSelected
+                ? Colors.white
+                : (isDark
+                      ? const Color(0xFFA6ACB8)
+                      : const Color(0xFF64748B)),
+          ),
         ),
       ),
     );

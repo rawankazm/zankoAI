@@ -41,11 +41,19 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
   bool _isRecording = false;
   bool _isLoading = false;
   bool _isSummarizing = false;
+  bool _isTranscriptError = false;
   String _summarizedNotes = '';
   String _audioFileName = '';
   int _recordDurationSeconds = 0;
   String _selectedLocaleId = 'ku';
   Timer? _timer;
+
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
 
   @override
   void dispose() {
@@ -56,6 +64,7 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
   }
 
   void _startRecording() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       if (await _audioRecorder.hasPermission()) {
         final tempDir = await getTemporaryDirectory();
@@ -76,7 +85,13 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
           _recordedFilePath = path;
           _isRecording = true;
           _isLoading = false;
-          _audioFileName = 'دەنگی مایکرۆفۆن.m4a';
+          _isTranscriptError = false;
+          _audioFileName = _l(
+            lang,
+            en: 'microphone_audio.m4a',
+            ar: 'تسجيل_الميكروفون.m4a',
+            ku: 'دەنگی مایکرۆفۆن.m4a',
+          );
           _recordDurationSeconds = 0;
           _transcriptController.clear();
         });
@@ -92,24 +107,44 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ڕێگەپێدانی مایکرۆفۆن نەدراوە! 🎙️')),
+            SnackBar(
+              content: Text(
+                _l(
+                  lang,
+                  en: 'Microphone permission denied! 🎙️',
+                  ar: 'لم يتم منح إذن الميكروفون! 🎙️',
+                  ku: 'ڕێگەپێدانی مایکرۆفۆن نەدراوە! 🎙️',
+                ),
+              ),
+            ),
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('هەڵە لە تۆمارکردنی دەنگ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _l(
+                lang,
+                en: 'Audio recording error: $e',
+                ar: 'خطأ في تسجيل الصوت: $e',
+                ku: 'هەڵە لە تۆمارکردنی دەنگ: $e',
+              ),
+            ),
+          ),
+        );
       }
     }
   }
 
   void _stopRecording() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     _timer?.cancel();
     setState(() {
       _isRecording = false;
       _isLoading = true;
+      _isTranscriptError = false;
       _transcriptController.clear();
     });
 
@@ -128,8 +163,13 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
       if (!mounted) return;
       if (recordedBytes == null || recordedBytes.length < 300) {
         setState(() {
-          _transcriptController.text =
-              "دەنگەکە زۆر کورت بوو، تکایە کەمێک زیاتر قسە بکە و دووبارە تاقی بکەرەوە.";
+          _isTranscriptError = true;
+          _transcriptController.text = _l(
+            lang,
+            en: 'Audio was too short. Please speak a bit longer and try again.',
+            ar: 'كان الصوت قصيراً جداً، يرجى التحدث لفترة أطول والمحاولة مرة أخرى.',
+            ku: 'دەنگەکە زۆر کورت بوو، تکایە کەمێک زیاتر قسە بکە و دووبارە تاقی بکەرەوە.',
+          );
         });
         return;
       }
@@ -143,14 +183,25 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
       );
 
       setState(() {
+        _isTranscriptError = transcript.isEmpty;
         _transcriptController.text = transcript.isNotEmpty
             ? transcript
-            : "نەتوانرا دەنگەکە بە تەواوی بناسرێتەوە. تکایە دڵنیابە دەنگەکە ڕوونە و دووبارە تاقی بکەرەوە.";
+            : _l(
+                lang,
+                en: 'Could not fully recognize the audio. Please make sure the audio is clear and try again.',
+                ar: 'تعذر التعرف على الصوت بالكامل. يرجى التأكد من وضوح الصوت والمحاولة مرة أخرى.',
+                ku: 'نەتوانرا دەنگەکە بە تەواوی بناسرێتەوە. تکایە دڵنیابە دەنگەکە ڕوونە و دووبارە تاقی بکەرەوە.',
+              );
       });
     } catch (_) {
       setState(() {
-        _transcriptController.text =
-            "هەڵەیەک ڕوویدا لە کاتی پەیوەندی بە ژیری دەستکرد. تکایە ئینتەرنێتەکەت بپشکنە.";
+        _isTranscriptError = true;
+        _transcriptController.text = _l(
+          lang,
+          en: 'An error occurred while connecting to AI. Please check your internet connection.',
+          ar: 'حدث خطأ أثناء الاتصال بالذكاء الاصطناعي. يرجى التحقق من اتصالك بالإنترنت.',
+          ku: 'هەڵەیەک ڕوویدا لە کاتی پەیوەندی بە ژیری دەستکرد. تکایە ئینتەرنێتەکەت بپشکنە.',
+        );
       });
     } finally {
       if (mounted) {
@@ -162,6 +213,7 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
   }
 
   Future<void> _pickAudioFile() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -182,14 +234,22 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Row(
+                content: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: Colors.white),
-                    SizedBox(width: 8),
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'تکایە تەنها فایلی تۆمارکراوی دەنگ هەڵبژێرە (وەک MP3, M4A, WAV, AAC, OGG...) نەک PDF یان فایلی تر!',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        _l(
+                          lang,
+                          en: 'Please select only an audio file (e.g., MP3, M4A, WAV, AAC, OGG...), not PDF or other files!',
+                          ar: 'يرجى اختيار ملف صوتي فقط (مثل MP3, M4A, WAV, AAC, OGG...) وليس PDF أو ملفات أخرى!',
+                          ku: 'تکایە تەنها فایلی تۆمارکراوی دەنگ هەڵبژێرە (وەک MP3, M4A, WAV, AAC, OGG...) نەک PDF یان فایلی تر!',
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -218,8 +278,15 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
         if (bytes == null || bytes.isEmpty) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('فایلەکە بەتاڵە یان نەتوانرا بخوێندرێتەوە.'),
+              SnackBar(
+                content: Text(
+                  _l(
+                    lang,
+                    en: 'The file is empty or could not be read.',
+                    ar: 'الملف فارغ أو تعذر قراءته.',
+                    ku: 'فایلەکە بەتاڵە یان نەتوانرا بخوێندرێتەوە.',
+                  ),
+                ),
               ),
             );
           }
@@ -231,6 +298,7 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
         setState(() {
           _audioFileName = file.name;
           _isLoading = true;
+          _isTranscriptError = false;
           _summarizedNotes = '';
           _transcriptController.clear();
         });
@@ -262,9 +330,15 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
         );
 
         setState(() {
+          _isTranscriptError = transcript.isEmpty;
           _transcriptController.text = transcript.isNotEmpty
               ? transcript
-              : "نەتوانرا دەنگەکە بە تەواوی بناسرێتەوە. تکایە دڵنیابە فایلی دەنگییەکە قسەکردنی تێدایە و ڕوونە.";
+              : _l(
+                  lang,
+                  en: 'Could not fully recognize the audio. Please make sure the audio file contains clear speech.',
+                  ar: 'تعذر التعرف على الصوت بالكامل. يرجى التأكد من أن الملف الصوتي يحتوي على كلام واضح.',
+                  ku: 'نەتوانرا دەنگەکە بە تەواوی بناسرێتەوە. تکایە دڵنیابە فایلی دەنگییەکە قسەکردنی تێدایە و ڕوونە.',
+                );
           _isLoading = false;
         });
       }
@@ -274,13 +348,23 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('هەڵە لە بارکردنی فایلی دەنگی: $e')),
+          SnackBar(
+            content: Text(
+              _l(
+                lang,
+                en: 'Error loading audio file: $e',
+                ar: 'خطأ في تحميل الملف الصوتي: $e',
+                ku: 'هەڵە لە بارکردنی فایلی دەنگی: $e',
+              ),
+            ),
+          ),
         );
       }
     }
   }
 
   Future<void> _generateSummary() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final text = _transcriptController.text.trim();
     if (text.isEmpty) return;
 
@@ -291,7 +375,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
     try {
       final aiService = Provider.of<AiService>(context, listen: false);
       final summary = await aiService.summarizeAudio(
-        _audioFileName.isNotEmpty ? _audioFileName : 'تۆماری دەنگ',
+        _audioFileName.isNotEmpty
+            ? _audioFileName
+            : _l(
+                lang,
+                en: 'Audio Recording',
+                ar: 'تسجيل صوتي',
+                ku: 'تۆماری دەنگ',
+              ),
         text,
       );
       if (mounted) {
@@ -305,9 +396,18 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
         setState(() {
           _isSummarizing = false;
         });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('هەڵە لە دروستکردنی پوختە: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _l(
+                lang,
+                en: 'Error generating summary: $e',
+                ar: 'خطأ في إنشاء الملخص: $e',
+                ku: 'هەڵە لە دروستکردنی پوختە: $e',
+              ),
+            ),
+          ),
+        );
       }
     }
   }
@@ -319,32 +419,52 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
   }
 
   void _copyText([String? customText]) {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final textToCopy = customText ?? _transcriptController.text.trim();
     if (textToCopy.isEmpty) return;
     Clipboard.setData(ClipboardData(text: textToCopy));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
-            Icon(Icons.check_circle, color: Colors.greenAccent),
-            SizedBox(width: 8),
-            Text('دەقەکە بە سەرکەوتوویی لەبەرگیرایەوە! 📋'),
+            const Icon(Icons.check_circle, color: Colors.greenAccent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _l(
+                  lang,
+                  en: 'Text copied successfully! 📋',
+                  ar: 'تم نسخ النص بنجاح! 📋',
+                  ku: 'دەقەکە بە سەرکەوتوویی لەبەرگیرایەوە! 📋',
+                ),
+              ),
+            ),
           ],
         ),
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   void _shareText([String? customText]) {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final textToShare = customText ?? _transcriptController.text.trim();
     if (textToShare.isEmpty) return;
-    Share.share(textToShare, subject: 'دەقی وەرگێڕدراوی دەنگ - ZankoAI');
+    Share.share(
+      textToShare,
+      subject: _l(
+        lang,
+        en: 'Transcribed Audio Text - ZankoAI',
+        ar: 'نص الصوت المفرغ - ZankoAI',
+        ku: 'دەقی وەرگێڕدراوی دەنگ - ZankoAI',
+      ),
+    );
   }
 
   void _clearText() {
     setState(() {
       _transcriptController.clear();
+      _isTranscriptError = false;
       _audioFileName = '';
       _recordDurationSeconds = 0;
       _summarizedNotes = '';
@@ -356,20 +476,16 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
     final lang = Provider.of<LanguageProvider>(context);
     String t(String key) => lang.translate(key);
     final theme = Theme.of(context);
-    final langProvider = Provider.of<LanguageProvider>(context);
 
     final String title = t('audio_summarizer_title');
     final String infoText = t('audio_summarizer_info');
     final String pickButtonText = t('audio_summarizer_upload_btn');
 
     final bool hasText =
-        _transcriptController.text.trim().isNotEmpty &&
-        !_transcriptController.text.startsWith('نەتوانرا') &&
-        !_transcriptController.text.startsWith('هەڵەیەک') &&
-        !_transcriptController.text.startsWith('دەنگەکە زۆر کورت');
+        _transcriptController.text.trim().isNotEmpty && !_isTranscriptError;
 
     return Directionality(
-      textDirection: langProvider.textDirection,
+      textDirection: lang.textDirection,
       child: Scaffold(
         appBar: AppBar(title: Text(title)),
         body: SingleChildScrollView(
@@ -419,9 +535,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ChoiceChip(
-                      label: const Text(
-                        'خۆکار (Auto)',
-                        style: TextStyle(fontSize: 12),
+                      label: Text(
+                        _l(
+                          lang,
+                          en: 'Auto',
+                          ar: 'تلقائي (Auto)',
+                          ku: 'خۆکار (Auto)',
+                        ),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       selected: _selectedLocaleId == 'auto',
                       onSelected: (val) {
@@ -430,9 +551,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: const Text(
-                        'کوردی / فارسی',
-                        style: TextStyle(fontSize: 12),
+                      label: Text(
+                        _l(
+                          lang,
+                          en: 'Kurdish / Persian',
+                          ar: 'كردي / فارسي',
+                          ku: 'کوردی / فارسی',
+                        ),
+                        style: const TextStyle(fontSize: 12),
                       ),
                       selected: _selectedLocaleId == 'ku',
                       onSelected: (val) {
@@ -511,7 +637,12 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                     const SizedBox(height: 12),
                     Text(
                       _isRecording
-                          ? 'تۆمارکردن: ${_formatDuration(_recordDurationSeconds)}'
+                          ? _l(
+                              lang,
+                              en: 'Recording: ${_formatDuration(_recordDurationSeconds)}',
+                              ar: 'جارٍ التسجيل: ${_formatDuration(_recordDurationSeconds)}',
+                              ku: 'تۆمارکردن: ${_formatDuration(_recordDurationSeconds)}',
+                            )
                           : t('audio_summarizer_tap_record'),
                       style: TextStyle(
                         fontSize: 14,
@@ -526,7 +657,7 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
 
               Center(
                 child: Text(
-                  'یان',
+                  _l(lang, en: 'OR', ar: 'أو', ku: 'یان'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.primary.withValues(alpha: 0.6),
@@ -633,7 +764,19 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              hasText ? 'دەقی دەنگەکە:' : 'تێبینی:',
+                              hasText
+                                  ? _l(
+                                      lang,
+                                      en: 'Transcript:',
+                                      ar: 'النص المفرغ:',
+                                      ku: 'دەقی دەنگەکە:',
+                                    )
+                                  : _l(
+                                      lang,
+                                      en: 'Note:',
+                                      ar: 'ملاحظة:',
+                                      ku: 'تێبینی:',
+                                    ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
@@ -650,12 +793,22 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.copy_rounded, size: 20),
-                            tooltip: 'لەبەرگرتنەوە',
+                            tooltip: _l(
+                              lang,
+                              en: 'Copy',
+                              ar: 'نسخ',
+                              ku: 'لەبەرگرتنەوە',
+                            ),
                             onPressed: _copyText,
                           ),
                           IconButton(
                             icon: const Icon(Icons.share_rounded, size: 20),
-                            tooltip: 'هاوبەشکردن',
+                            tooltip: _l(
+                              lang,
+                              en: 'Share',
+                              ar: 'مشاركة',
+                              ku: 'هاوبەشکردن',
+                            ),
                             onPressed: _shareText,
                           ),
                           IconButton(
@@ -664,7 +817,12 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                               size: 20,
                               color: Colors.redAccent,
                             ),
-                            tooltip: 'سڕینەوە',
+                            tooltip: _l(
+                              lang,
+                              en: 'Clear',
+                              ar: 'مسح',
+                              ku: 'سڕینەوە',
+                            ),
                             onPressed: _clearText,
                           ),
                         ],
@@ -687,9 +845,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                           controller: _transcriptController,
                           maxLines: null,
                           style: const TextStyle(fontSize: 14.5, height: 1.7),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             border: InputBorder.none,
-                            hintText: 'دەقی دەنگەکە لێرە دەردەکەوێت...',
+                            hintText: _l(
+                              lang,
+                              en: 'Transcribed text will appear here...',
+                              ar: 'سيظهر النص المفرغ هنا...',
+                              ku: 'دەقی دەنگەکە لێرە دەردەکەوێت...',
+                            ),
                           ),
                         ),
                         if (hasText) ...[
@@ -698,7 +861,12 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${_transcriptController.text.trim().split(RegExp(r'\s+')).length} وشە | ${_transcriptController.text.length} پیت',
+                                  _l(
+                                    lang,
+                                    en: '${_transcriptController.text.trim().split(RegExp(r'\s+')).length} words | ${_transcriptController.text.length} chars',
+                                    ar: '${_transcriptController.text.trim().split(RegExp(r'\s+')).length} كلمة | ${_transcriptController.text.length} حرف',
+                                    ku: '${_transcriptController.text.trim().split(RegExp(r'\s+')).length} وشە | ${_transcriptController.text.length} پیت',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: Colors.grey.shade600,
@@ -718,9 +886,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                                     Icons.copy_rounded,
                                     size: 16,
                                   ),
-                                  label: const Text(
-                                    'لەبەرگرتنەوە (Copy)',
-                                    style: TextStyle(fontSize: 12),
+                                  label: Text(
+                                    _l(
+                                      lang,
+                                      en: 'Copy',
+                                      ar: 'نسخ',
+                                      ku: 'لەبەرگرتنەوە',
+                                    ),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
@@ -740,9 +913,14 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                                     Icons.share_rounded,
                                     size: 16,
                                   ),
-                                  label: const Text(
-                                    'هاوبەشکردن (Share)',
-                                    style: TextStyle(fontSize: 12),
+                                  label: Text(
+                                    _l(
+                                      lang,
+                                      en: 'Share',
+                                      ar: 'مشاركة',
+                                      ku: 'هاوبەشکردن',
+                                    ),
+                                    style: const TextStyle(fontSize: 12),
                                   ),
                                   style: ElevatedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
@@ -780,7 +958,12 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                                     ),
                               label: Text(
                                 _isSummarizing
-                                    ? 'خەریکی پوختەکردنی وانەکەیە...'
+                                    ? _l(
+                                        lang,
+                                        en: 'Summarizing lecture...',
+                                        ar: 'جارٍ تلخيص المحاضرة...',
+                                        ku: 'خەریکی پوختەکردنی وانەکەیە...',
+                                      )
                                     : lang.translate(
                                         'audio_summarizer_summary_btn',
                                       ),
@@ -823,31 +1006,47 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.auto_awesome_rounded,
-                                    color: Color(0xFF7C3AED),
-                                    size: 22,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'پوختەی سەرەکی وانە (AI Summary) 🎙️',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      color: Color(0xFF7C3AED),
+                                      size: 22,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _l(
+                                          lang,
+                                          en: 'Key Lecture Summary (AI) 🎙️',
+                                          ar: 'ملخص المحاضرة الرئيسي (AI) 🎙️',
+                                          ku: 'پوختەی سەرەکی وانە (AI Summary) 🎙️',
+                                        ),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
                                     icon: const Icon(
                                       Icons.copy_rounded,
                                       size: 18,
                                     ),
-                                    tooltip: 'لەبەرگرتنەوەی پوختە',
+                                    tooltip: _l(
+                                      lang,
+                                      en: 'Copy summary',
+                                      ar: 'نسخ الملخص',
+                                      ku: 'لەبەرگرتنەوەی پوختە',
+                                    ),
                                     onPressed: () =>
                                         _copyText(_summarizedNotes),
                                   ),
@@ -856,7 +1055,12 @@ class _AudioSummarizerViewState extends State<AudioSummarizerView> {
                                       Icons.share_rounded,
                                       size: 18,
                                     ),
-                                    tooltip: 'هاوبەشکردنی پوختە',
+                                    tooltip: _l(
+                                      lang,
+                                      en: 'Share summary',
+                                      ar: 'مشاركة الملخص',
+                                      ku: 'هاوبەشکردنی پوختە',
+                                    ),
                                     onPressed: () =>
                                         _shareText(_summarizedNotes),
                                   ),

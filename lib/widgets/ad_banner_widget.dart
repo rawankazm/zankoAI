@@ -142,13 +142,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
           margin: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF1E222A), const Color(0xFF15181E)]
-                  : [Colors.white, const Color(0xFFF8FAFC)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: isDark ? const Color(0xFF1E222A) : Colors.white,
             border: Border.all(
               color: ZankoColors.primary.withValues(alpha: isDark ? 0.3 : 0.2),
               width: 1.5,

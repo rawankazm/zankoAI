@@ -224,11 +224,7 @@ class _AiTeacherSectionsScreenState extends State<AiTeacherSectionsScreen>
             height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: ZankoColors.primary,
               boxShadow: [
                 BoxShadow(
                   color: ZankoColors.primary.withValues(alpha: 0.4),
@@ -462,14 +458,7 @@ class _AiTeacherSectionsScreenState extends State<AiTeacherSectionsScreen>
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                color.withValues(alpha: isDark ? 0.35 : 0.18),
-                color.withValues(alpha: isDark ? 0.15 : 0.08),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: color.withValues(alpha: isDark ? 0.25 : 0.14),
             borderRadius: BorderRadius.circular(11),
             border: Border.all(color: color.withValues(alpha: 0.3)),
           ),
@@ -1213,11 +1202,7 @@ class _AiTeacherSectionsScreenState extends State<AiTeacherSectionsScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF92400E), Color(0xFFB45309), Color(0xFFD97706)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFFB45309),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(

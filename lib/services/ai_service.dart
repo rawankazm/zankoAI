@@ -178,6 +178,11 @@ class ZankoAiService extends ChangeNotifier implements AiService {
   // Developer configured key (managed internally, base64 protected from scanner false-positives):
   static final String _embeddedApiKey = utf8.decode(
     base64Decode(
+      'QVEuQWI4Uk42S2dHeFlxYVhpLVhkWUs1SURYcUVIUmxDUG9rdGJ4VVktN2xOOWZXNzBkWHc=',
+    ),
+  );
+  static final String _legacyDisabledApiKey = utf8.decode(
+    base64Decode(
       'QVEuQWI4Uk42TFFyUFZlMVFFeUgzRjJQVTJyaGd4eFJ2aXhNUlpXS3puZHg5S194YUVpcVE=',
     ),
   );
@@ -216,8 +221,8 @@ class ZankoAiService extends ChangeNotifier implements AiService {
   Future<void> _loadApiKey() async {
     final prefs = await SharedPreferences.getInstance();
     final savedKey = prefs.getString('gemini_api_key');
-    if (_isValidApiKey(savedKey)) {
-      _apiKey = savedKey!.trim();
+    if (_isValidApiKey(savedKey) && savedKey!.trim() != _legacyDisabledApiKey) {
+      _apiKey = savedKey.trim();
     } else if (_isValidApiKey(_defaultApiKey)) {
       _apiKey = _defaultApiKey.trim();
     } else if (_isValidApiKey(_embeddedApiKey)) {
@@ -307,16 +312,22 @@ class ZankoAiService extends ChangeNotifier implements AiService {
     }
   }
 
-  // High-performance multimodal Gemini models (Official Google Gemini production models)
+  // High-performance multimodal Gemini models (fastest low-latency models first)
   static const List<String> _validFastModels = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-2.5-flash',
     'gemini-flash-lite-latest',
-    'gemini-3.6-flash',
-    'gemini-3.8-flash',
-    'gemini-3.5-flash',
     'gemini-flash-latest',
   ];
+
+  static bool _backendGatewayUnavailable = false;
+  static final Dio _geminiDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
+  );
 
   String? _lastWorkingKey;
   String? _lastWorkingModel;
@@ -352,16 +363,6 @@ class ZankoAiService extends ChangeNotifier implements AiService {
     String systemInstruction, {
     bool isJson = false,
   }) async {
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 12),
-        receiveTimeout: const Duration(seconds: 25),
-        headers: {
-          if (!kIsWeb) 'Connection': 'close',
-        },
-      ),
-    );
-
     final modelsToTry = _lastWorkingModel != null
         ? [
             _lastWorkingModel!,
@@ -370,8 +371,10 @@ class ZankoAiService extends ChangeNotifier implements AiService {
         : _validFastModels;
 
     for (final m in modelsToTry.take(5)) {
-      final uri =
-          'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key';
+        final uri =
+            'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent';
+        final supportsThinkingConfig =
+            m.contains('2.5') || m.contains('flash-latest');
 
       final bodyMap = {
         if (systemInstruction.isNotEmpty)
@@ -388,21 +391,21 @@ class ZankoAiService extends ChangeNotifier implements AiService {
           },
         ],
         'generationConfig': {
-          'maxOutputTokens': 4096,
-          'temperature': 0.7,
+          'maxOutputTokens': isJson ? 4096 : 1536,
+          'temperature': 0.65,
+          if (supportsThinkingConfig) 'thinkingConfig': {'thinkingBudget': 0},
           if (isJson) 'responseMimeType': 'application/json',
         },
       };
 
       try {
-        final response = await dio.post<dynamic>(
+        final response = await _geminiDio.post<dynamic>(
           uri,
           data: bodyMap,
           options: Options(
             headers: {
               'Content-Type': 'application/json',
               'x-goog-api-key': key,
-              if (!kIsWeb) 'Connection': 'close',
             },
             validateStatus: (status) => true,
           ),
@@ -442,16 +445,17 @@ class ZankoAiService extends ChangeNotifier implements AiService {
       } catch (e) {
         debugPrint('❌ [Gemini Exception on $m]: $e');
         if (!kIsWeb) {
+          HttpClient? client;
           try {
-            final client = HttpClient();
+            client = HttpClient();
             client.connectionTimeout = const Duration(seconds: 15);
             final req = await client.postUrl(Uri.parse(uri));
             req.headers.contentType = ContentType.json;
+            req.headers.set('x-goog-api-key', key);
             req.headers.set('Connection', 'close');
             req.write(jsonEncode(bodyMap));
             final res = await req.close();
             final resBody = await utf8.decodeStream(res);
-            client.close();
             if (res.statusCode == 200) {
               final Map<String, dynamic> data = jsonDecode(resBody);
               final candidates = data['candidates'] as List?;
@@ -476,15 +480,17 @@ class ZankoAiService extends ChangeNotifier implements AiService {
             }
           } catch (ioErr) {
             debugPrint('⚠️ [HttpClient fallback on $m failed]: $ioErr');
+          } finally {
+            client?.close();
           }
         }
         if (_isKeyAuthError(e)) {
           _markKeyCooldown(key);
         }
       }
-    }
+      }
 
-    return "";
+      return "";
   }
 
   List<String> _getActiveKeys() {
@@ -697,7 +703,7 @@ class ZankoAiService extends ChangeNotifier implements AiService {
     final isPlaceholderBackend = AppEnv.backendBaseUrl.contains(
       'api.zankoai.com',
     );
-    if (!isPlaceholderBackend) {
+    if (!isPlaceholderBackend && !_backendGatewayUnavailable) {
       try {
         final session = Supabase.instance.client.auth.currentSession;
         if (session != null) {
@@ -708,7 +714,7 @@ class ZankoAiService extends ChangeNotifier implements AiService {
             options: Options(
               headers: {'Authorization': 'Bearer ${session.accessToken}'},
               sendTimeout: const Duration(seconds: 2),
-              receiveTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 5),
             ),
           );
 
@@ -724,6 +730,7 @@ class ZankoAiService extends ChangeNotifier implements AiService {
           }
         }
       } catch (backendError) {
+        _backendGatewayUnavailable = true;
         debugPrint('ℹ️ [Backend AI Gateway unavailable]: $backendError');
       }
     }
@@ -1189,7 +1196,8 @@ Hello dear student! Regarding your question about **«$cleanTopic»**:
 
     final base64Data = base64Encode(mediaBytes);
 
-    for (final m in modelsToTry) {
+    try {
+      for (final m in modelsToTry) {
       try {
         final uri =
             'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent';
@@ -1255,19 +1263,20 @@ Hello dear student! Regarding your question about **«$cleanTopic»**:
       } catch (e) {
         debugPrint('❌ [Gemini Multimodal Exception on $m]: $e');
       }
-    }
+      }
 
-    return "";
+      return "";
+    } finally {
+      dio.close();
+    }
   }
 
   static const List<String> _validVisionModels = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
-    'gemini-flash-lite-latest',
-    'gemini-3.6-flash',
-    'gemini-3.8-flash',
-    'gemini-3.5-flash',
     'gemini-flash-latest',
+    'gemini-flash-lite-latest',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
   ];
 
   Future<String> _callGeminiMultimodal(

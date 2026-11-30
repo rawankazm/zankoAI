@@ -179,18 +179,7 @@ class _VipBadgeState extends State<VipBadge> with TickerProviderStateMixin {
                   padding: _padding,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(100),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF047857),
-                        Color(0xFF10B981),
-                        Color(0xFF34D399),
-                        Color(0xFF10B981),
-                        Color(0xFF059669),
-                      ],
-                      stops: [0.0, 0.25, 0.5, 0.75, 1.0],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: const Color(0xFF10B981),
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.4),
                       width: 1.2,
@@ -384,22 +373,10 @@ class _VipMembershipCardState extends State<VipMembershipCard>
               borderRadius: BorderRadius.circular(24),
               child: Stack(
                 children: [
-                  // ── Background gradient ──
+                  // ── Background ──
                   Container(
                     padding: const EdgeInsets.all(20),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(0xFF0F172A),
-                          Color(0xFF1E293B),
-                          Color(0xFF064E3B),
-                          Color(0xFF0F172A),
-                        ],
-                        stops: [0.0, 0.35, 0.65, 1.0],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
+                    color: const Color(0xFF0F172A),
                   ),
 
                   // ── Decorative glow orbs ──
@@ -589,11 +566,7 @@ class _VipMembershipCardState extends State<VipMembershipCard>
           width: 54,
           height: 54,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF10B981), Color(0xFF059669)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: const Color(0xFF10B981),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
@@ -652,11 +625,7 @@ class _VipMembershipCardState extends State<VipMembershipCard>
         // Right: CTA button
         Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF10B981), Color(0xFF059669)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: const Color(0xFF10B981),
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(

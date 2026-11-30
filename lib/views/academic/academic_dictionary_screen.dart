@@ -92,14 +92,27 @@ class _AcademicDictionaryScreenState extends State<AcademicDictionaryScreen> {
     }).toList();
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   Future<void> _searchWithAi() async {
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'تکایە سەرەتا ناوی زاراوەکەت بنووسە لە سندوقی گەڕاندا.',
+            _l(
+              langProvider,
+              en: 'Please enter a term in the search box first.',
+              ar: 'يرجى كتابة المصطلح في مربع البحث أولاً.',
+              ku: 'تکایە سەرەتا ناوی زاراوەکەت بنووسە لە سندوقی گەڕاندا.',
+            ),
           ),
         ),
       );
@@ -150,7 +163,8 @@ Do not write placeholders or template text; fill all values with real academic e
           final Map<String, dynamic> data = jsonDecode(jsonBlockMatch.group(0)!);
           final term = data['term']?.toString() ?? query;
           final kuName = data['kuName']?.toString() ?? query;
-          final category = data['category']?.toString() ?? 'ئەکادیمی 📖';
+          final category = data['category']?.toString() ??
+              _l(langProvider, en: 'Academic 📖', ar: 'أكاديمي 📖', ku: 'ئەکادیمی 📖');
           final kuDesc = data['kuDesc']?.toString() ?? '';
           final enDesc = data['enDesc']?.toString() ?? '';
           final example = data['example']?.toString();
@@ -192,7 +206,8 @@ Do not write placeholders or template text; fill all values with real academic e
           resultTerm = AcademicTerm(
             term: termMatch ?? query,
             kuName: (kuNameMatch != null && !isPlaceholder(kuNameMatch)) ? kuNameMatch : query,
-            category: catMatch ?? 'ئەکادیمی 📖',
+            category: catMatch ??
+                _l(langProvider, en: 'Academic 📖', ar: 'أكاديمي 📖', ku: 'ئەکادیمی 📖'),
             kuDesc: kuDescMatch.replaceAll(r'\n', '\n'),
             enDesc: (enDescMatch != null && !isPlaceholder(enDescMatch)) ? enDescMatch.replaceAll(r'\n', '\n') : '',
             example: (exMatch != null && !isPlaceholder(exMatch)) ? exMatch.replaceAll(r'\n', '\n') : null,
@@ -210,7 +225,12 @@ Do not write placeholders or template text; fill all values with real academic e
           resultTerm = AcademicTerm(
             term: query,
             kuName: query,
-            category: 'ئەکادیمی 📖',
+            category: _l(
+              langProvider,
+              en: 'Academic 📖',
+              ar: 'أكاديمي 📖',
+              ku: 'ئەکادیمی 📖',
+            ),
             kuDesc: cleanText,
             enDesc: '',
             example: null,
@@ -237,9 +257,14 @@ Do not write placeholders or template text; fill all values with real academic e
           });
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'نەتوانرا لە AI ڕوونکردنەوە وەربگیرێت. تکایە دووبارە هەوڵبدەرەوە.',
+                _l(
+                  langProvider,
+                  en: 'Could not get an explanation from AI. Please try again.',
+                  ar: 'تعذّر الحصول على شرح من الذكاء الاصطناعي. يرجى المحاولة مرة أخرى.',
+                  ku: 'نەتوانرا لە AI ڕوونکردنەوە وەربگیرێت. تکایە دووبارە هەوڵبدەرەوە.',
+                ),
               ),
             ),
           );
@@ -259,8 +284,15 @@ Do not write placeholders or template text; fill all values with real academic e
           });
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('نەتوانرا لە AI ڕوونکردنەوە وەربگیرێت.'),
+            SnackBar(
+              content: Text(
+                _l(
+                  langProvider,
+                  en: 'Could not get an explanation from AI.',
+                  ar: 'تعذّر الحصول على شرح من الذكاء الاصطناعي.',
+                  ku: 'نەتوانرا لە AI ڕوونکردنەوە وەربگیرێت.',
+                ),
+              ),
             ),
           );
         }
@@ -296,13 +328,7 @@ Do not write placeholders or template text; fill all values with real academic e
             // ─── Premium Gradient Header ──────────────────────────────────
             Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDark
-                      ? [const Color(0xFF0A1628), const Color(0xFF0E1F3D)]
-                      : [primaryColor, accentBlue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: isDark ? const Color(0xFF0A1628) : primaryColor,
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(28),
                   bottomRight: Radius.circular(28),
@@ -367,7 +393,12 @@ Do not write placeholders or template text; fill all values with real academic e
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        'فەرهەنگی زاراوە ئەکادیمییەکان',
+                                        _l(
+                                          langProvider,
+                                          en: 'Academic Terms Dictionary',
+                                          ar: 'قاموس المصطلحات الأكاديمية',
+                                          ku: 'فەرهەنگی زاراوە ئەکادیمییەکان',
+                                        ),
                                         style: TextStyle(
                                           fontFamily: font,
                                           fontFamilyFallback: fontFallback,
@@ -384,7 +415,12 @@ Do not write placeholders or template text; fill all values with real academic e
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${_dictionaryTerms.length}+ زاراوەی زانستی و ئەکادیمی',
+                                  _l(
+                                    langProvider,
+                                    en: '${_dictionaryTerms.length}+ scientific & academic terms',
+                                    ar: '${_dictionaryTerms.length}+ مصطلح علمي وأكاديمي',
+                                    ku: '${_dictionaryTerms.length}+ زاراوەی زانستی و ئەکادیمی',
+                                  ),
                                   style: TextStyle(
                                     fontFamily: font,
                                     fontFamilyFallback: fontFallback,
@@ -439,7 +475,12 @@ Do not write placeholders or template text; fill all values with real academic e
                                   color: isDark ? Colors.white : const Color(0xFF0F172A),
                                 ),
                                 decoration: InputDecoration(
-                                  hintText: 'گەڕان بۆ زاراوە...',
+                                  hintText: _l(
+                                    langProvider,
+                                    en: 'Search for a term...',
+                                    ar: 'ابحث عن مصطلح...',
+                                    ku: 'گەڕان بۆ زاراوە...',
+                                  ),
                                   hintStyle: TextStyle(
                                     fontFamily: font,
                                     fontFamilyFallback: fontFallback,
@@ -547,14 +588,14 @@ Do not write placeholders or template text; fill all values with real academic e
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    _buildCategoryChip('هەمووی 🌐', DepartmentCategory.all, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('پزیشکی 🩺', DepartmentCategory.medicine, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('کۆمپیوتەر 💻', DepartmentCategory.computer, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('ئەندازیاری ⚙️', DepartmentCategory.engineering, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('کارگێڕی 📊', DepartmentCategory.business, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('یاسا ⚖️', DepartmentCategory.law, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('زانست 🔬', DepartmentCategory.science, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
-                    _buildCategoryChip('دەرونزانی 🧠', DepartmentCategory.humanities, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'All 🌐', ar: 'الكل 🌐', ku: 'هەمووی 🌐'), DepartmentCategory.all, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Medicine 🩺', ar: 'الطب 🩺', ku: 'پزیشکی 🩺'), DepartmentCategory.medicine, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Computer 💻', ar: 'الحاسوب 💻', ku: 'کۆمپیوتەر 💻'), DepartmentCategory.computer, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Engineering ⚙️', ar: 'الهندسة ⚙️', ku: 'ئەندازیاری ⚙️'), DepartmentCategory.engineering, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Business 📊', ar: 'الإدارة 📊', ku: 'کارگێڕی 📊'), DepartmentCategory.business, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Law ⚖️', ar: 'القانون ⚖️', ku: 'یاسا ⚖️'), DepartmentCategory.law, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Science 🔬', ar: 'العلوم 🔬', ku: 'زانست 🔬'), DepartmentCategory.science, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
+                    _buildCategoryChip(_l(langProvider, en: 'Psychology 🧠', ar: 'علم النفس 🧠', ku: 'دەرونزانی 🧠'), DepartmentCategory.humanities, isDark, font, fontFallback, primaryColor, cardColor, borderColor),
                   ],
                 ),
               ),
@@ -569,24 +610,25 @@ Do not write placeholders or template text; fill all values with real academic e
                 children: [
                   // AI Loading Indicator
                   if (_isSearchingAi) ...[
-                    _buildAiLoadingCard(isDark, font, fontFallback, primaryColor, accentBlue),
+                    _buildAiLoadingCard(langProvider, isDark, font, fontFallback, primaryColor, accentBlue),
                     const SizedBox(height: 16),
                   ],
 
                   // AI Result Card
                   if (_aiResultTerm != null && !_isSearchingAi) ...[
-                    _buildAiResultCard(_aiResultTerm!, isDark, font, fontFallback, primaryColor, accentBlue),
+                    _buildAiResultCard(_aiResultTerm!, langProvider, isDark, font, fontFallback, primaryColor, accentBlue),
                     const SizedBox(height: 16),
                   ],
 
                   // Terms list or empty state
                   if (_filteredTerms.isEmpty && !_isSearchingAi)
-                    _buildEmptyState(isDark, font, fontFallback, primaryColor, accentBlue)
+                    _buildEmptyState(langProvider, isDark, font, fontFallback, primaryColor, accentBlue)
                   else
                     ..._filteredTerms.asMap().entries.map(
                       (entry) => _buildTermCard(
                         entry.value,
                         entry.key,
+                        langProvider,
                         isDark,
                         font,
                         fontFallback,
@@ -608,6 +650,7 @@ Do not write placeholders or template text; fill all values with real academic e
 
   // ─── AI Loading Shimmer Card ───────────────────────────────────────────────
   Widget _buildAiLoadingCard(
+    LanguageProvider langProvider,
     bool isDark,
     String font,
     List<String> fontFallback,
@@ -618,11 +661,7 @@ Do not write placeholders or template text; fill all values with real academic e
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primaryColor, accentBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: primaryColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -648,7 +687,12 @@ Do not write placeholders or template text; fill all values with real academic e
                     const Icon(CupertinoIcons.sparkles, color: Colors.white, size: 14),
                     const SizedBox(width: 5),
                     Text(
-                      'AI لە گەڕاندایە...',
+                      _l(
+                        langProvider,
+                        en: 'AI is searching...',
+                        ar: 'الذكاء الاصطناعي يبحث...',
+                        ku: 'AI لە گەڕاندایە...',
+                      ),
                       style: TextStyle(
                         fontFamily: font,
                         fontFamilyFallback: fontFallback,
@@ -713,14 +757,7 @@ Do not write placeholders or template text; fill all values with real academic e
           duration: const Duration(milliseconds: 220),
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            gradient: isSelected
-                ? LinearGradient(
-                    colors: [primaryColor, const Color(0xFF168DFF)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                : null,
-            color: isSelected ? null : cardColor,
+            color: isSelected ? primaryColor : cardColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected ? Colors.transparent : borderColor,
@@ -775,6 +812,7 @@ Do not write placeholders or template text; fill all values with real academic e
   // ─── AI Result Card ────────────────────────────────────────────────────────
   Widget _buildAiResultCard(
     AcademicTerm term,
+    LanguageProvider langProvider,
     bool isDark,
     String font,
     List<String> fontFallback,
@@ -784,12 +822,7 @@ Do not write placeholders or template text; fill all values with real academic e
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primaryColor, accentBlue, const Color(0xFF2196F3)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          stops: const [0.0, 0.6, 1.0],
-        ),
+        color: primaryColor,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -856,7 +889,12 @@ Do not write placeholders or template text; fill all values with real academic e
                           const Icon(CupertinoIcons.sparkles, color: Colors.white, size: 13),
                           const SizedBox(width: 4),
                           Text(
-                            'ڕوونکردنەوەی AI',
+                            _l(
+                              langProvider,
+                              en: 'AI Explanation',
+                              ar: 'شرح الذكاء الاصطناعي',
+                              ku: 'ڕوونکردنەوەی AI',
+                            ),
                             style: TextStyle(
                               fontFamily: font,
                               fontFamilyFallback: fontFallback,
@@ -891,19 +929,37 @@ Do not write placeholders or template text; fill all values with real academic e
                       ),
                     ),
                     const SizedBox(width: 6),
-                    _buildHeaderIconButton(CupertinoIcons.doc_on_doc, 'کۆپیکردن', () {
-                      HapticFeedback.lightImpact();
-                      Clipboard.setData(
-                        ClipboardData(text: '${term.term} - ${term.kuName}\n${term.kuDesc}\n${term.enDesc}'),
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('ڕوونکردنەوەکە کۆپی کرا!'), duration: Duration(seconds: 2)),
-                      );
-                    }),
+                    _buildHeaderIconButton(
+                      CupertinoIcons.doc_on_doc,
+                      _l(langProvider, en: 'Copy', ar: 'نسخ', ku: 'کۆپیکردن'),
+                      () {
+                        HapticFeedback.lightImpact();
+                        Clipboard.setData(
+                          ClipboardData(text: '${term.term} - ${term.kuName}\n${term.kuDesc}\n${term.enDesc}'),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              _l(
+                                langProvider,
+                                en: 'Explanation copied!',
+                                ar: 'تم نسخ الشرح!',
+                                ku: 'ڕوونکردنەوەکە کۆپی کرا!',
+                              ),
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(width: 6),
-                    _buildHeaderIconButton(CupertinoIcons.xmark_circle_fill, 'داخستن', () {
-                      setState(() => _aiResultTerm = null);
-                    }),
+                    _buildHeaderIconButton(
+                      CupertinoIcons.xmark_circle_fill,
+                      _l(langProvider, en: 'Close', ar: 'إغلاق', ku: 'داخستن'),
+                      () {
+                        setState(() => _aiResultTerm = null);
+                      },
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -1021,6 +1077,7 @@ Do not write placeholders or template text; fill all values with real academic e
   Widget _buildTermCard(
     AcademicTerm term,
     int index,
+    LanguageProvider langProvider,
     bool isDark,
     String font,
     List<String> fontFallback,
@@ -1053,11 +1110,7 @@ Do not write placeholders or template text; fill all values with real academic e
             Container(
               width: 4,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [primaryColor, const Color(0xFF168DFF)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+                color: primaryColor,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(18),
                   bottomLeft: Radius.circular(18),
@@ -1088,10 +1141,8 @@ Do not write placeholders or template text; fill all values with real academic e
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: isDark
-                                  ? [primaryColor.withValues(alpha: 0.25), const Color(0xFF168DFF).withValues(alpha: 0.15)]
-                                  : [primaryColor.withValues(alpha: 0.08), const Color(0xFF168DFF).withValues(alpha: 0.06)],
+                            color: primaryColor.withValues(
+                              alpha: isDark ? 0.20 : 0.08,
                             ),
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -1187,9 +1238,16 @@ Do not write placeholders or template text; fill all values with real academic e
                                 ClipboardData(text: '${term.term} - ${term.kuName}\n${term.kuDesc}'),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('زاراوەکە کۆپی کرا!'),
-                                  duration: Duration(seconds: 1),
+                                SnackBar(
+                                  content: Text(
+                                    _l(
+                                      langProvider,
+                                      en: 'Term copied!',
+                                      ar: 'تم نسخ المصطلح!',
+                                      ku: 'زاراوەکە کۆپی کرا!',
+                                    ),
+                                  ),
+                                  duration: const Duration(seconds: 1),
                                 ),
                               );
                             },
@@ -1221,6 +1279,7 @@ Do not write placeholders or template text; fill all values with real academic e
 
   // ─── Empty State ───────────────────────────────────────────────────────────
   Widget _buildEmptyState(
+    LanguageProvider langProvider,
     bool isDark,
     String font,
     List<String> fontFallback,
@@ -1238,14 +1297,7 @@ Do not write placeholders or template text; fill all values with real academic e
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
-                  accentBlue.withValues(alpha: isDark ? 0.1 : 0.05),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: primaryColor.withValues(alpha: isDark ? 0.18 : 0.10),
               shape: BoxShape.circle,
               border: Border.all(
                 color: primaryColor.withValues(alpha: 0.15),
@@ -1260,7 +1312,12 @@ Do not write placeholders or template text; fill all values with real academic e
           ),
           const SizedBox(height: 20),
           Text(
-            'هیچ زاراوەیەک نەدۆزرایەوە',
+            _l(
+              langProvider,
+              en: 'No terms found',
+              ar: 'لم يتم العثور على أي مصطلح',
+              ku: 'هیچ زاراوەیەک نەدۆزرایەوە',
+            ),
             style: TextStyle(
               fontFamily: font,
               fontFamilyFallback: fontFallback,
@@ -1272,8 +1329,18 @@ Do not write placeholders or template text; fill all values with real academic e
           const SizedBox(height: 8),
           Text(
             query.isNotEmpty
-                ? 'زاراوەی "$query" لە بنکەدراوەی ئۆفلایندا نییە.\nبە AI دەتوانیت ڕوونکردنەوەی وەربگریت.'
-                : 'وشەیەک بنووسە لە سندوقی گەڕاندا\nیان بەشێک هەڵبژێرە.',
+                ? _l(
+                    langProvider,
+                    en: 'The term "$query" is not in the offline database.\nYou can get an explanation using AI.',
+                    ar: 'المصطلح "$query" غير موجود في القاعدة غير المتصلة.\nيمكنك الحصول على شرح باستخدام الذكاء الاصطناعي.',
+                    ku: 'زاراوەی "$query" لە بنکەدراوەی ئۆفلایندا نییە.\nبە AI دەتوانیت ڕوونکردنەوەی وەربگریت.',
+                  )
+                : _l(
+                    langProvider,
+                    en: 'Type a word in the search box\nor select a category.',
+                    ar: 'اكتب كلمة في مربع البحث\nأو اختر قسماً.',
+                    ku: 'وشەیەک بنووسە لە سندوقی گەڕاندا\nیان بەشێک هەڵبژێرە.',
+                  ),
             style: TextStyle(
               fontFamily: font,
               fontFamilyFallback: fontFallback,
@@ -1290,11 +1357,7 @@ Do not write placeholders or template text; fill all values with real academic e
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [primaryColor, accentBlue],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: primaryColor,
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
@@ -1310,7 +1373,12 @@ Do not write placeholders or template text; fill all values with real academic e
                     const Icon(CupertinoIcons.sparkles, color: Colors.white, size: 16),
                     const SizedBox(width: 8),
                     Text(
-                      'شیکارکردنی "$query" بە AI',
+                      _l(
+                        langProvider,
+                        en: 'Explain "$query" with AI',
+                        ar: 'شرح "$query" بالذكاء الاصطناعي',
+                        ku: 'شیکارکردنی "$query" بە AI',
+                      ),
                       style: TextStyle(
                         fontFamily: font,
                         fontFamilyFallback: fontFallback,

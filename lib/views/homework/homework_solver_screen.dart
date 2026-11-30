@@ -45,24 +45,58 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
   String? _errorMessage;
   HomeworkSolutionModel? _solution;
 
-  final List<String> _popularSubjects = [
-    'بیرکاری',
-    'فیزیا',
-    'کیمیا',
-    'زیندەوەرزانی',
-    'کۆمپیوتەر و پرۆگرامین',
-    'ئەندازیاری',
-    'پزیشکی',
-    'ئابووری و ژمێریاری',
-    'زمانەوانی',
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
+  List<String> _popularSubjects(LanguageProvider lang) => [
+    _l(lang, en: 'Mathematics', ar: 'الرياضيات', ku: 'بیرکاری'),
+    _l(lang, en: 'Physics', ar: 'الفيزياء', ku: 'فیزیا'),
+    _l(lang, en: 'Chemistry', ar: 'الكيمياء', ku: 'کیمیا'),
+    _l(lang, en: 'Biology', ar: 'الأحياء', ku: 'زیندەوەرزانی'),
+    _l(
+      lang,
+      en: 'Computer & Programming',
+      ar: 'الحاسوب والبرمجة',
+      ku: 'کۆمپیوتەر و پرۆگرامین',
+    ),
+    _l(lang, en: 'Engineering', ar: 'الهندسة', ku: 'ئەندازیاری'),
+    _l(lang, en: 'Medicine', ar: 'الطب', ku: 'پزیشکی'),
+    _l(
+      lang,
+      en: 'Economics & Accounting',
+      ar: 'الاقتصاد والمحاسبة',
+      ku: 'ئابووری و ژمێریاری',
+    ),
+    _l(lang, en: 'Linguistics', ar: 'اللغويات', ku: 'زمانەوانی'),
   ];
+
+  bool _didInitLocaleDefaults = false;
 
   @override
   void initState() {
     super.initState();
-    _subjectController.text = widget.initialSubject ?? 'بیرکاری';
+    if (widget.initialSubject != null) {
+      _subjectController.text = widget.initialSubject!;
+    }
     if (widget.initialCourse != null) {
       _courseController.text = widget.initialCourse!;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitLocaleDefaults) {
+      _didInitLocaleDefaults = true;
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
+      _language = lang.isEnglish ? 'en' : (lang.isArabic ? 'ar' : 'ku');
+      if (widget.initialSubject == null && _subjectController.text.isEmpty) {
+        _subjectController.text = _popularSubjects(lang).first;
+      }
     }
   }
 
@@ -127,7 +161,16 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
         }
       }
     } catch (e) {
-      _showErrorSnackBar('هەڵە لە هەڵبژاردنی وێنە: $e');
+      if (!mounted) return;
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Error picking image: $e',
+          ar: 'خطأ في اختيار الصورة: $e',
+          ku: 'هەڵە لە هەڵبژاردنی وێنە: $e',
+        ),
+      );
     }
   }
 
@@ -140,17 +183,32 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
   }
 
   Future<void> _solveProblem() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final text = _questionController.text.trim();
     final subject = _subjectController.text.trim();
     final course = _courseController.text.trim();
 
     if (text.isEmpty && _imageBytes == null && _imagePath == null) {
-      _showErrorSnackBar('تکایە دەقی پرسیارەکە بنووسە یان وێنەکەی هەڵبژێرە.');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Please enter the question text or select an image.',
+          ar: 'يرجى كتابة نص السؤال أو اختيار صورة.',
+          ku: 'تکایە دەقی پرسیارەکە بنووسە یان وێنەکەی هەڵبژێرە.',
+        ),
+      );
       return;
     }
 
     if (subject.isEmpty) {
-      _showErrorSnackBar('تکایە بابەتی زانستی دیاریبکە.');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Please specify the subject.',
+          ar: 'يرجى تحديد المادة العلمية.',
+          ku: 'تکایە بابەتی زانستی دیاریبکە.',
+        ),
+      );
       return;
     }
 
@@ -218,7 +276,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'شیکاری ئەرکی ماڵەوە (AI Homework)',
+          _l(
+            lang,
+            en: 'AI Homework Solver',
+            ar: 'حل الواجبات بالذكاء الاصطناعي',
+            ku: 'شیکاری ئەرکی ماڵەوە (AI Homework)',
+          ),
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 16,
@@ -235,7 +298,7 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // ── 1. Input Form Card ──────────────────────────────────────────
-              _buildInputCard(isDark),
+              _buildInputCard(isDark, lang),
 
               const SizedBox(height: 16),
 
@@ -251,10 +314,10 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                   elevation: 2,
                 ),
                 child: _isLoading
-                    ? const Row(
+                    ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(
+                          const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
@@ -264,10 +327,15 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                               ),
                             ),
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 12),
                           Text(
-                            'خەریکی شیکارکردنی پرسیارەکەیە...',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'Solving the question...',
+                              ar: 'جارٍ حل السؤال...',
+                              ku: 'خەریکی شیکارکردنی پرسیارەکەیە...',
+                            ),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -275,18 +343,23 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                           ),
                         ],
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          HugeIcon(
+                          const HugeIcon(
                             icon: HugeIcons.strokeRoundedAiMagic,
                             size: 20,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            'شیکارکردنی هەنگاو بە هەنگاو 🚀',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'Solve Step-by-Step 🚀',
+                              ar: 'الحل خطوة بخطوة 🚀',
+                              ku: 'شیکارکردنی هەنگاو بە هەنگاو 🚀',
+                            ),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -329,7 +402,7 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
               // ── 4. Solution Result View ─────────────────────────────────────
               if (_solution != null) ...[
                 const SizedBox(height: 24),
-                _buildSolutionView(_solution!, isDark),
+                _buildSolutionView(_solution!, isDark, lang),
               ],
             ],
           ),
@@ -338,7 +411,8 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
     );
   }
 
-  Widget _buildInputCard(bool isDark) {
+  Widget _buildInputCard(bool isDark, LanguageProvider lang) {
+    final popularSubjects = _popularSubjects(lang);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -363,9 +437,18 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
             controller: _questionController,
             maxLines: 4,
             decoration: InputDecoration(
-              labelText: 'دەقی پرسیار یان هاوکێشەکە',
-              hintText:
-                  'نموونە: Calculate the limit of (sin x)/x as x -> 0 ...',
+              labelText: _l(
+                lang,
+                en: 'Question or equation text',
+                ar: 'نص السؤال أو المعادلة',
+                ku: 'دەقی پرسیار یان هاوکێشەکە',
+              ),
+              hintText: _l(
+                lang,
+                en: 'e.g. Calculate the limit of (sin x)/x as x -> 0 ...',
+                ar: 'مثال: Calculate the limit of (sin x)/x as x -> 0 ...',
+                ku: 'نموونە: Calculate the limit of (sin x)/x as x -> 0 ...',
+              ),
               alignLabelWithHint: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -422,7 +505,9 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                 OutlinedButton.icon(
                   onPressed: () => _pickImage(ImageSource.camera),
                   icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: const Text('وێنە بە کامێرا'),
+                  label: Text(
+                    _l(lang, en: 'Camera', ar: 'الكاميرا', ku: 'وێنە بە کامێرا'),
+                  ),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -433,7 +518,9 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                 OutlinedButton.icon(
                   onPressed: () => _pickImage(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: const Text('وێنە لە گەلەری'),
+                  label: Text(
+                    _l(lang, en: 'Gallery', ar: 'المعرض', ku: 'وێنە لە گەلەری'),
+                  ),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -446,19 +533,19 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
           ],
 
           // Subject chips & field
-          const Text(
-            'بابەتی زانستی:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          Text(
+            _l(lang, en: 'Subject:', ar: 'المادة العلمية:', ku: 'بابەتی زانستی:'),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 6),
           SizedBox(
             height: 36,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: _popularSubjects.length,
+              itemCount: popularSubjects.length,
               separatorBuilder: (_, index) => const SizedBox(width: 6),
               itemBuilder: (context, idx) {
-                final sub = _popularSubjects[idx];
+                final sub = popularSubjects[idx];
                 final isSelected = _subjectController.text.trim() == sub;
                 return ChoiceChip(
                   label: Text(sub, style: const TextStyle(fontSize: 11)),
@@ -476,8 +563,18 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
           TextField(
             controller: _courseController,
             decoration: InputDecoration(
-              labelText: 'ناوی کۆرس (ئارەزوومەندانە)',
-              hintText: 'نموونە: Calculus II یان General Physics',
+              labelText: _l(
+                lang,
+                en: 'Course name (optional)',
+                ar: 'اسم المقرر (اختياري)',
+                ku: 'ناوی کۆرس (ئارەزوومەندانە)',
+              ),
+              hintText: _l(
+                lang,
+                en: 'e.g. Calculus II or General Physics',
+                ar: 'مثال: Calculus II أو General Physics',
+                ku: 'نموونە: Calculus II یان General Physics',
+              ),
               prefixIcon: const Icon(Icons.book_outlined, size: 20),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -498,7 +595,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _difficulty,
                   decoration: InputDecoration(
-                    labelText: 'ئاستی سەختی',
+                    labelText: _l(
+                      lang,
+                      en: 'Difficulty',
+                      ar: 'مستوى الصعوبة',
+                      ku: 'ئاستی سەختی',
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -507,13 +609,30 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                       vertical: 10,
                     ),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'easy', child: Text('ئاسان')),
-                    DropdownMenuItem(value: 'medium', child: Text('مامناوەند')),
-                    DropdownMenuItem(value: 'hard', child: Text('سەخت')),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'easy',
+                      child: Text(
+                        _l(lang, en: 'Easy', ar: 'سهل', ku: 'ئاسان'),
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'medium',
+                      child: Text(
+                        _l(lang, en: 'Medium', ar: 'متوسط', ku: 'مامناوەند'),
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'hard',
+                      child: Text(
+                        _l(lang, en: 'Hard', ar: 'صعب', ku: 'سەخت'),
+                      ),
+                    ),
                     DropdownMenuItem(
                       value: 'advanced',
-                      child: Text('پێشکەوتوو'),
+                      child: Text(
+                        _l(lang, en: 'Advanced', ar: 'متقدم', ku: 'پێشکەوتوو'),
+                      ),
                     ),
                   ],
                   onChanged: (val) {
@@ -526,7 +645,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _language,
                   decoration: InputDecoration(
-                    labelText: 'زمانی شیکار',
+                    labelText: _l(
+                      lang,
+                      en: 'Solution language',
+                      ar: 'لغة الحل',
+                      ku: 'زمانی شیکار',
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -554,7 +678,11 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
 
   // ── 4. Structured Educational Solution View ─────────────────────────────────
 
-  Widget _buildSolutionView(HomeworkSolutionModel sol, bool isDark) {
+  Widget _buildSolutionView(
+    HomeworkSolutionModel sol,
+    bool isDark,
+    LanguageProvider lang,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -562,11 +690,7 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: const Color(0xFF8B5CF6),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -582,17 +706,22 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.check_circle_outline,
                         color: Colors.white,
                         size: 20,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Text(
-                        'وەڵامی یەکلاکەرەوە (Answer)',
-                        style: TextStyle(
+                        _l(
+                          lang,
+                          en: 'Final Answer',
+                          ar: 'الإجابة النهائية',
+                          ku: 'وەڵامی یەکلاکەرەوە (Answer)',
+                        ),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
@@ -609,8 +738,15 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: sol.answer));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('وەڵامەکە لەبەرگیرایەوە! 📋'),
+                        SnackBar(
+                          content: Text(
+                            _l(
+                              lang,
+                              en: 'Answer copied! 📋',
+                              ar: 'تم نسخ الإجابة! 📋',
+                              ku: 'وەڵامەکە لەبەرگیرایەوە! 📋',
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -635,7 +771,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
 
         // 2. Educational Explanation
         _buildSectionCard(
-          title: 'ڕوونکردنەوەی فێرکاری (Explanation)',
+          title: _l(
+            lang,
+            en: 'Educational Explanation',
+            ar: 'الشرح التعليمي',
+            ku: 'ڕوونکردنەوەی فێرکاری (Explanation)',
+          ),
           icon: Icons.menu_book_rounded,
           color: const Color(0xFF0284C7),
           isDark: isDark,
@@ -649,7 +790,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
 
         // 3. Step-by-Step Reasoning
         _buildSectionCard(
-          title: 'هەنگاوەکانی شیکارکردن (${sol.stepsCount} هەنگاو)',
+          title: _l(
+            lang,
+            en: 'Solution Steps (${sol.stepsCount} steps)',
+            ar: 'خطوات الحل (${sol.stepsCount} خطوات)',
+            ku: 'هەنگاوەکانی شیکارکردن (${sol.stepsCount} هەنگاو)',
+          ),
           icon: Icons.format_list_numbered_rounded,
           color: const Color(0xFF059669),
           isDark: isDark,
@@ -718,7 +864,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
         // 4. Common Mistakes
         if (sol.mistakesIdentified.isNotEmpty) ...[
           _buildSectionCard(
-            title: 'هەڵە باوەکان (Common Mistakes)',
+            title: _l(
+              lang,
+              en: 'Common Mistakes',
+              ar: 'الأخطاء الشائعة',
+              ku: 'هەڵە باوەکان (Common Mistakes)',
+            ),
             icon: Icons.warning_amber_rounded,
             color: const Color(0xFFE11D48),
             isDark: isDark,
@@ -753,7 +904,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
         // 5. Helpful Hints
         if (sol.hints.isNotEmpty) ...[
           _buildSectionCard(
-            title: 'ڕێنمایی و کلیلەکان (Helpful Hints)',
+            title: _l(
+              lang,
+              en: 'Helpful Hints',
+              ar: 'تلميحات مفيدة',
+              ku: 'ڕێنمایی و کلیلەکان (Helpful Hints)',
+            ),
             icon: Icons.lightbulb_outline_rounded,
             color: const Color(0xFFD97706),
             isDark: isDark,
@@ -788,7 +944,12 @@ class _HomeworkSolverScreenState extends State<HomeworkSolverScreen> {
         // 6. Related Concepts
         if (sol.relatedConcepts.isNotEmpty) ...[
           _buildSectionCard(
-            title: 'چەمک و یاسا پەیوەندیدارەکان (Related Concepts)',
+            title: _l(
+              lang,
+              en: 'Related Concepts',
+              ar: 'المفاهيم والقوانين ذات الصلة',
+              ku: 'چەمک و یاسا پەیوەندیدارەکان (Related Concepts)',
+            ),
             icon: Icons.hub_outlined,
             color: const Color(0xFF7C3AED),
             isDark: isDark,

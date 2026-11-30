@@ -136,213 +136,257 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
     }
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   /// Displays the interactive modal after 25 min of focus with options for 5 min or 15 min break
   void _showBreakSelectionModal() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
       isDismissible: false,
       enableDrag: false,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
-              blurRadius: 24,
-              offset: const Offset(0, -6),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Grab Handle
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.grey[300],
-                  borderRadius: BorderRadius.circular(10),
+      builder: (ctx) => Directionality(
+        textDirection: lang.textDirection,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 24,
+                offset: const Offset(0, -6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Grab Handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
+              const SizedBox(height: 18),
 
-            // Header Icon & Title
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
+              // Header Icon & Title
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Text('🎉', style: TextStyle(fontSize: 26)),
                   ),
-                  child: const Text('🎉', style: TextStyle(fontSize: 26)),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _l(
+                            lang,
+                            en: 'Session completed successfully!',
+                            ar: 'اكتملت الجلسة بنجاح!',
+                            ku: 'خولەکە بە سەرکەوتوویی تەواو بوو!',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _l(
+                            lang,
+                            en: 'Time for a break! Choose your break type:',
+                            ar: 'حان وقت الاستراحة، اختر نوع استراحتك:',
+                            ku: 'ئێستا کاتی پشوودانە، جۆری پشووەکەت هەڵبژێرە:',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // Option 1: Short Break (5 min)
+              InkWell(
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _switchMode(_PomodoroMode.shortBreak, autoStart: true);
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(
+                      0xFF10B981,
+                    ).withValues(alpha: isDark ? 0.15 : 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      Text(
-                        'خولەکە بە سەرکەوتوویی تەواو بوو!',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Text('☕', style: TextStyle(fontSize: 24)),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _l(
+                                lang,
+                                en: 'Short Break (5 min)',
+                                ar: 'استراحة قصيرة (5 دقائق)',
+                                ku: 'پشووی کورت (٥ خولەک)',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _l(
+                                lang,
+                                en: 'A quick break to rest your eyes and drink water',
+                                ar: 'استراحة سريعة لإراحة عينيك وشرب الماء',
+                                ku: 'پشوویەکی خێرا بۆ چاوەکانت و ئاو خواردنەوە',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'ئێستا کاتی پشوودانە، جۆری پشووەکەت هەڵبژێرە:',
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                      const Icon(
+                        CupertinoIcons.play_circle_fill,
+                        color: Color(0xFF10B981),
+                        size: 28,
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 22),
+              ),
+              const SizedBox(height: 12),
 
-            // Option 1: Short Break (5 min)
-            InkWell(
-              onTap: () {
-                Navigator.pop(ctx);
-                _switchMode(_PomodoroMode.shortBreak, autoStart: true);
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(
-                    0xFF10B981,
-                  ).withValues(alpha: isDark ? 0.15 : 0.08),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                    width: 1.5,
+              // Option 2: Long Break (15 min)
+              InkWell(
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _switchMode(_PomodoroMode.longBreak, autoStart: true);
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(
+                      0xFF8B5CF6,
+                    ).withValues(alpha: isDark ? 0.15 : 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Text('🌴', style: TextStyle(fontSize: 24)),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _l(
+                                lang,
+                                en: 'Long Break (15 min)',
+                                ar: 'استراحة طويلة (15 دقيقة)',
+                                ku: 'پشووی درێژ (١٥ خولەک)',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _l(
+                                lang,
+                                en: 'A full break after several focus sessions',
+                                ar: 'استراحة كاملة بعد عدة جلسات تركيز',
+                                ku: 'پشوویەکی تەواو دوای چەند خولێکی تەرکیز',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        CupertinoIcons.play_circle_fill,
+                        color: Color(0xFF8B5CF6),
+                        size: 28,
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Text('☕', style: TextStyle(fontSize: 24)),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'پشووی کورت (٥ خولەک)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'پشوویەکی خێرا بۆ چاوەکانت و ئاو خواردنەوە',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      CupertinoIcons.play_circle_fill,
-                      color: Color(0xFF10B981),
-                      size: 28,
-                    ),
-                  ],
-                ),
               ),
-            ),
-            const SizedBox(height: 12),
-
-            // Option 2: Long Break (15 min)
-            InkWell(
-              onTap: () {
-                Navigator.pop(ctx);
-                _switchMode(_PomodoroMode.longBreak, autoStart: true);
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(
-                    0xFF8B5CF6,
-                  ).withValues(alpha: isDark ? 0.15 : 0.08),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.4),
-                    width: 1.5,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Text('🌴', style: TextStyle(fontSize: 24)),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'پشووی درێژ (١٥ خولەک)',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'پشوویەکی تەواو دوای چەند خولێکی تەرکیز',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      CupertinoIcons.play_circle_fill,
-                      color: Color(0xFF8B5CF6),
-                      size: 28,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );
@@ -350,55 +394,84 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
 
   /// Dialog shown when break time finishes to resume 25-minute focus session
   void _showResumeFocusDialog() {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('💪', style: TextStyle(fontSize: 24)),
-            SizedBox(width: 8),
-            Text(
-              'پشوودان تەواو بوو!',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      builder: (ctx) => Directionality(
+        textDirection: lang.textDirection,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          title: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('💪', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _l(
+                    lang,
+                    en: 'Break is over!',
+                    ar: 'انتهت الاستراحة!',
+                    ku: 'پشوودان تەواو بوو!',
+                  ),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            _l(
+              lang,
+              en: 'Your break has ended. Ready to start a new 25-minute focus session?',
+              ar: 'انتهى وقت الاستراحة. هل أنت مستعد لبدء جلسة تركيز جديدة لمدة 25 دقيقة؟',
+              ku: 'کاتی پشوودان کۆتایی هات. ئایا ئامادەیت بۆ دەستپێکردنی خولێکی نوێی ٢٥ خولەکی تەرکیز؟',
+            ),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, height: 1.5),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _switchMode(_PomodoroMode.focus, autoStart: true);
+              },
+              icon: const Icon(
+                CupertinoIcons.play_fill,
+                size: 16,
+                color: Colors.white,
+              ),
+              label: Text(
+                _l(
+                  lang,
+                  en: 'Start Focus (25m) 🎯',
+                  ar: 'ابدأ التركيز (25 د) 🎯',
+                  ku: 'دەستپێکردنی تەرکیز (٢٥خ) 🎯',
+                ),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: ZankoColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
             ),
           ],
         ),
-        content: const Text(
-          'کاتی پشوودان کۆتایی هات. ئایا ئامادەیت بۆ دەستپێکردنی خولێکی نوێی ٢٥ خولەکی تەرکیز؟',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, height: 1.5),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _switchMode(_PomodoroMode.focus, autoStart: true);
-            },
-            icon: const Icon(
-              CupertinoIcons.play_fill,
-              size: 16,
-              color: Colors.white,
-            ),
-            label: const Text(
-              'دەستپێکردنی تەرکیز (٢٥خ) 🎯',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ZankoColors.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -444,9 +517,20 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
             children: [
               Icon(CupertinoIcons.timer, color: ZankoColors.primary, size: 24),
               const SizedBox(width: 8),
-              const Text(
-                'کاتژمێری تەرکیز (Pomodoro)',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              Flexible(
+                child: Text(
+                  _l(
+                    lang,
+                    en: 'Focus Timer (Pomodoro)',
+                    ar: 'مؤقت التركيز (بومودورو)',
+                    ku: 'کاتژمێری تەرکیز (Pomodoro)',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -468,19 +552,34 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                   children: [
                     _buildModeTab(
                       _PomodoroMode.focus,
-                      '🧠 تەرکیز (٢٥خ)',
+                      _l(
+                        lang,
+                        en: '🧠 Focus (25m)',
+                        ar: '🧠 تركيز (25 د)',
+                        ku: '🧠 تەرکیز (٢٥خ)',
+                      ),
                       modeColor,
                       isDark,
                     ),
                     _buildModeTab(
                       _PomodoroMode.shortBreak,
-                      '☕ پشووی کورت (٥خ)',
+                      _l(
+                        lang,
+                        en: '☕ Short (5m)',
+                        ar: '☕ قصيرة (5 د)',
+                        ku: '☕ پشووی کورت (٥خ)',
+                      ),
                       modeColor,
                       isDark,
                     ),
                     _buildModeTab(
                       _PomodoroMode.longBreak,
-                      '🌿 پشووی درێژ (١٥خ)',
+                      _l(
+                        lang,
+                        en: '🌿 Long (15m)',
+                        ar: '🌿 طويلة (15 د)',
+                        ku: '🌿 پشووی درێژ (١٥خ)',
+                      ),
                       modeColor,
                       isDark,
                     ),
@@ -532,10 +631,25 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                           ),
                           child: Text(
                             _mode == _PomodoroMode.focus
-                                ? 'کاتژمێری خوێندن'
+                                ? _l(
+                                    lang,
+                                    en: 'Study Timer',
+                                    ar: 'مؤقت الدراسة',
+                                    ku: 'کاتژمێری خوێندن',
+                                  )
                                 : (_mode == _PomodoroMode.shortBreak
-                                      ? 'پشووی کورت'
-                                      : 'پشووی درێژ'),
+                                      ? _l(
+                                          lang,
+                                          en: 'Short Break',
+                                          ar: 'استراحة قصيرة',
+                                          ku: 'پشووی کورت',
+                                        )
+                                      : _l(
+                                          lang,
+                                          en: 'Long Break',
+                                          ar: 'استراحة طويلة',
+                                          ku: 'پشووی درێژ',
+                                        )),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -589,7 +703,19 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          _isRunning ? 'وەستاندن' : 'دەستپێکردن',
+                          _isRunning
+                              ? _l(
+                                  lang,
+                                  en: 'Pause',
+                                  ar: 'إيقاف مؤقت',
+                                  ku: 'وەستاندن',
+                                )
+                              : _l(
+                                  lang,
+                                  en: 'Start',
+                                  ar: 'ابدأ',
+                                  ku: 'دەستپێکردن',
+                                ),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -608,7 +734,7 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                       }
                     },
                     iconSize: 28,
-                    tooltip: 'پەڕینەوە',
+                    tooltip: _l(lang, en: 'Skip', ar: 'تخطي', ku: 'پەڕینەوە'),
                     icon: Icon(
                       CupertinoIcons.forward_fill,
                       color: isDark ? Colors.white60 : Colors.grey[600],
@@ -649,10 +775,15 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'یاسای تەرکیزی پۆمۆدۆرۆ (Pomodoro Rule)',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'Pomodoro Focus Rule',
+                              ar: 'قاعدة بومودورو للتركيز',
+                              ku: 'یاسای تەرکیزی پۆمۆدۆرۆ (Pomodoro Rule)',
+                            ),
+                            style: const TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
                             ),
@@ -662,9 +793,18 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '• ٢٥ خولەک بە تەواوی تەرکیز بکە بەبێ ئەوەی دەست بۆ مۆبایل و تۆڕە کۆمەڵایەتییەکان ببەیت.\n'
-                      '• دوای هەر خولێک ٥ خولەک پشووی کورت وەربگرە.\n'
-                      '• دوای ٤ خولی تەواو، پشووی درێژی ١٥ خولەکی وەربگرە بۆ نوێکردنەوەی وزەی مێشکت.',
+                      _l(
+                        lang,
+                        en: '• Focus deeply for 25 minutes without touching your phone or social media.\n'
+                            '• Take a 5-minute short break after each session.\n'
+                            '• After 4 full sessions, take a 15-minute long break to recharge your mind.',
+                        ar: '• ركز تماماً لمدة 25 دقيقة دون لمس الهاتف أو وسائل التواصل الاجتماعي.\n'
+                            '• خذ استراحة قصيرة لمدة 5 دقائق بعد كل جلسة.\n'
+                            '• بعد 4 جلسات كاملة، خذ استراحة طويلة لمدة 15 دقيقة لتجديد طاقة ذهنك.',
+                        ku: '• ٢٥ خولەک بە تەواوی تەرکیز بکە بەبێ ئەوەی دەست بۆ مۆبایل و تۆڕە کۆمەڵایەتییەکان ببەیت.\n'
+                            '• دوای هەر خولێک ٥ خولەک پشووی کورت وەربگرە.\n'
+                            '• دوای ٤ خولی تەواو، پشووی درێژی ١٥ خولەکی وەربگرە بۆ نوێکردنەوەی وزەی مێشکت.',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.6,
@@ -684,8 +824,18 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                 children: [
                   Expanded(
                     child: _buildStatCard(
-                      '🍅 خولەکانی ئەمرۆ',
-                      '$_completedSessionsToday دانیشتن',
+                      _l(
+                        lang,
+                        en: "🍅 Today's Sessions",
+                        ar: '🍅 جلسات اليوم',
+                        ku: '🍅 خولەکانی ئەمرۆ',
+                      ),
+                      _l(
+                        lang,
+                        en: '$_completedSessionsToday sessions',
+                        ar: '$_completedSessionsToday جلسة',
+                        ku: '$_completedSessionsToday دانیشتن',
+                      ),
                       CupertinoIcons.checkmark_seal_fill,
                       ZankoColors.primary,
                       isDark,
@@ -694,8 +844,18 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
                   const SizedBox(width: 14),
                   Expanded(
                     child: _buildStatCard(
-                      '⏱️ کاتژمێری خوێندن',
-                      '$_totalStudyMinutesToday خولەک',
+                      _l(
+                        lang,
+                        en: '⏱️ Study Time',
+                        ar: '⏱️ وقت الدراسة',
+                        ku: '⏱️ کاتژمێری خوێندن',
+                      ),
+                      _l(
+                        lang,
+                        en: '$_totalStudyMinutesToday min',
+                        ar: '$_totalStudyMinutesToday دقيقة',
+                        ku: '$_totalStudyMinutesToday خولەک',
+                      ),
                       CupertinoIcons.time_solid,
                       const Color(0xFF10B981),
                       isDark,
@@ -787,11 +947,7 @@ class _PomodoroTimerScreenState extends State<PomodoroTimerScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [brightColor, brightColor.withValues(alpha: 0.8)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: brightColor,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(

@@ -9,7 +9,7 @@ import '../../services/score_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme.dart';
 import '../../widgets/apple_ui_components.dart';
-import '../ai_teacher/ai_teacher_chat_screen.dart';
+import '../navigation_shell.dart';
 import '../pdf/audio_summarizer_view.dart';
 import '../academic/seminar_thesis_assistant_screen.dart';
 import '../academic/academic_dictionary_screen.dart';
@@ -317,12 +317,7 @@ class _HomeScreenState extends State<HomeScreen>
                         _staggered(
                           1,
                           AIHeroCard(
-                            onStartLearning: () => Navigator.push(
-                              context,
-                              CupertinoPageRoute(
-                                builder: (_) => const AiTeacherChatScreen(),
-                              ),
-                            ),
+                            onStartLearning: () => NavigationShell.switchTab(2),
                             onQuickAction: (action) {
                               if (action == 'Voice Tutor') {
                                 Navigator.push(
@@ -339,12 +334,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                 );
                               } else {
-                                Navigator.push(
-                                  context,
-                                  CupertinoPageRoute(
-                                    builder: (_) => const AiTeacherChatScreen(),
-                                  ),
-                                );
+                                NavigationShell.switchTab(2);
                               }
                             },
                           ),
@@ -469,11 +459,7 @@ class _SearchButton extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF035EC2), Color(0xFF1A7FFF)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: const Color(0xFF035EC2),
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
@@ -704,15 +690,9 @@ class _HomeQuickToolsSection extends StatelessWidget {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: isDark
-                                    ? grad
-                                          .map((c) => c.withValues(alpha: 0.90))
-                                          .toList()
-                                    : grad,
-                              ),
+                              color: isDark
+                                  ? grad.first.withValues(alpha: 0.90)
+                                  : grad.first,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(

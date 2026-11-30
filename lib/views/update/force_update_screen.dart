@@ -84,11 +84,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen>
                           height: 110,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF9F0A), Color(0xFFFF375F)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            color: const Color(0xFFFF9F0A),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(
@@ -255,11 +251,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen>
                       onPressed: _openUpdateUrl,
                       child: Container(
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF007AFF), Color(0xFF5856D6)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: const Color(0xFF007AFF),
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(

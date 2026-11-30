@@ -53,12 +53,56 @@ class _TeacherLectureRecorderScreenState
   late TabController _tabController;
   int _currentFlashcardIndex = 0;
   bool _showFlashcardBack = false;
+  bool _didInitLocaleDefaults = false;
+
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
+  String _statusLabel(AudioJobStatus status, LanguageProvider lang) {
+    switch (status) {
+      case AudioJobStatus.queued:
+        return _l(lang, en: 'Queued', ar: 'في قائمة الانتظار', ku: 'لە نۆرەدا');
+      case AudioJobStatus.processing:
+        return _l(lang, en: 'Preparing', ar: 'التحضير', ku: 'ئامادەکردن');
+      case AudioJobStatus.transcribing:
+        return _l(lang, en: 'Transcribing', ar: 'استخراج النص', ku: 'دەرهێنانی دەق');
+      case AudioJobStatus.summarizing:
+        return _l(lang, en: 'Summarizing', ar: 'التلخيص', ku: 'کورتکردنەوە');
+      case AudioJobStatus.generating:
+        return _l(lang, en: 'Generating Quiz', ar: 'إنشاء الاختبار', ku: 'دروستکردنی کویز');
+      case AudioJobStatus.completed:
+        return _l(lang, en: 'Completed', ar: 'مكتمل', ku: 'تەواوبوو');
+      case AudioJobStatus.failed:
+        return _l(lang, en: 'Failed', ar: 'فشل', ku: 'شکستی هێنا');
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _titleController.text = 'وانەی نوێ - ${widget.courseTitle}';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitLocaleDefaults) {
+      _didInitLocaleDefaults = true;
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
+      _selectedLanguage = lang.isEnglish ? 'en' : (lang.isArabic ? 'ar' : 'ku');
+      if (_titleController.text.isEmpty) {
+        _titleController.text = _l(
+          lang,
+          en: 'New Lecture - ${widget.courseTitle}',
+          ar: 'محاضرة جديدة - ${widget.courseTitle}',
+          ku: 'وانەی نوێ - ${widget.courseTitle}',
+        );
+      }
+    }
   }
 
   @override
@@ -73,6 +117,7 @@ class _TeacherLectureRecorderScreenState
   // ─── Recording Actions ───────────────────────────────────────────────────────
 
   Future<void> _startRecording() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       if (await _audioRecorder.hasPermission()) {
         String path = '';
@@ -97,7 +142,12 @@ class _TeacherLectureRecorderScreenState
           _recordDurationSeconds = 0;
           _recordedFilePath = path;
           _audioBytes = null;
-          _audioFileName = 'وانەی تۆمارکراو.m4a';
+          _audioFileName = _l(
+            lang,
+            en: 'recorded_lecture.m4a',
+            ar: 'محاضرة_مسجلة.m4a',
+            ku: 'وانەی تۆمارکراو.m4a',
+          );
           _errorMessage = null;
         });
 
@@ -110,14 +160,29 @@ class _TeacherLectureRecorderScreenState
           }
         });
       } else {
-        _showErrorSnackBar('ڕێگەپێدانی مایکرۆفۆن پێویستە بۆ تۆمارکردن');
+        _showErrorSnackBar(
+          _l(
+            lang,
+            en: 'Microphone permission is required for recording',
+            ar: 'إذن الميكروفون مطلوب للتسجيل',
+            ku: 'ڕێگەپێدانی مایکرۆفۆن پێویستە بۆ تۆمارکردن',
+          ),
+        );
       }
     } catch (e) {
-      _showErrorSnackBar('هەڵە لە دەستپێکردنی تۆمار: $e');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Error starting recording: $e',
+          ar: 'خطأ في بدء التسجيل: $e',
+          ku: 'هەڵە لە دەستپێکردنی تۆمار: $e',
+        ),
+      );
     }
   }
 
   Future<void> _stopRecording() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     _recordTimer?.cancel();
     try {
       final path = await _audioRecorder.stop();
@@ -140,11 +205,19 @@ class _TeacherLectureRecorderScreenState
       setState(() {
         _isRecording = false;
       });
-      _showErrorSnackBar('هەڵە لە تەواوکردنی تۆمار: $e');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Error stopping recording: $e',
+          ar: 'خطأ في إيقاف التسجيل: $e',
+          ku: 'هەڵە لە تەواوکردنی تۆمار: $e',
+        ),
+      );
     }
   }
 
   Future<void> _pickAudioFile() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -164,7 +237,14 @@ class _TeacherLectureRecorderScreenState
         }
 
         if (bytes == null || bytes.isEmpty) {
-          _showErrorSnackBar('فایلەکە بەتاڵە یان نەتوانرا بخوێندرێتەوە');
+          _showErrorSnackBar(
+            _l(
+              lang,
+              en: 'The file is empty or could not be read',
+              ar: 'الملف فارغ أو تعذرت قراءته',
+              ku: 'فایلەکە بەتاڵە یان نەتوانرا بخوێندرێتەوە',
+            ),
+          );
           return;
         }
 
@@ -178,22 +258,42 @@ class _TeacherLectureRecorderScreenState
         });
       }
     } catch (e) {
-      _showErrorSnackBar('هەڵە لە هەڵبژاردنی فایلی دەنگی: $e');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Error picking audio file: $e',
+          ar: 'خطأ في اختيار الملف الصوتي: $e',
+          ku: 'هەڵە لە هەڵبژاردنی فایلی دەنگی: $e',
+        ),
+      );
     }
   }
 
   // ─── Submit to AI Pipeline ───────────────────────────────────────────────────
 
   Future<void> _submitLecture() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      _showErrorSnackBar('تکایە ناونیشانی وانەکە بنووسە');
+      _showErrorSnackBar(
+        _l(
+          lang,
+          en: 'Please enter the lecture title',
+          ar: 'يرجى كتابة عنوان المحاضرة',
+          ku: 'تکایە ناونیشانی وانەکە بنووسە',
+        ),
+      );
       return;
     }
 
     if (_audioBytes == null && _recordedFilePath == null) {
       _showErrorSnackBar(
-        'تکایە سەرەتا وانەکە تۆماربکە یان فایلێکی دەنگی هەڵبژێرە',
+        _l(
+          lang,
+          en: 'Please record a lecture or select an audio file first',
+          ar: 'يرجى تسجيل المحاضرة أو اختيار ملف صوتي أولاً',
+          ku: 'تکایە سەرەتا وانەکە تۆماربکە یان فایلێکی دەنگی هەڵبژێرە',
+        ),
       );
       return;
     }
@@ -277,7 +377,12 @@ class _TeacherLectureRecorderScreenState
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'تۆمارکردنی وانەی مامۆستا',
+          _l(
+            lang,
+            en: 'Teacher Lecture Recorder',
+            ar: 'تسجيل محاضرة الأستاذ',
+            ku: 'تۆمارکردنی وانەی مامۆستا',
+          ),
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 17,
@@ -319,7 +424,12 @@ class _TeacherLectureRecorderScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'کۆرسی پەیوەندیدار',
+                            _l(
+                              lang,
+                              en: 'Related Course',
+                              ar: 'المقرر المرتبط',
+                              ku: 'کۆرسی پەیوەندیدار',
+                            ),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -349,8 +459,18 @@ class _TeacherLectureRecorderScreenState
               TextField(
                 controller: _titleController,
                 decoration: InputDecoration(
-                  labelText: 'ناونیشانی وانە',
-                  hintText: 'نموونە: بەشی ٣ - شەپۆل و کارەبا',
+                  labelText: _l(
+                    lang,
+                    en: 'Lecture Title',
+                    ar: 'عنوان المحاضرة',
+                    ku: 'ناونیشانی وانە',
+                  ),
+                  hintText: _l(
+                    lang,
+                    en: 'e.g. Chapter 3 - Waves & Electricity',
+                    ar: 'مثال: الفصل ٣ - الموجات والكهرباء',
+                    ku: 'نموونە: بەشی ٣ - شەپۆل و کارەبا',
+                  ),
                   prefixIcon: const Icon(Icons.title_rounded),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -363,9 +483,17 @@ class _TeacherLectureRecorderScreenState
               // Language selector
               Row(
                 children: [
-                  const Text(
-                    'زمانی وانە:',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  Text(
+                    _l(
+                      lang,
+                      en: 'Lecture language:',
+                      ar: 'لغة المحاضرة:',
+                      ku: 'زمانی وانە:',
+                    ),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   ChoiceChip(
@@ -430,10 +558,25 @@ class _TeacherLectureRecorderScreenState
                     const SizedBox(height: 8),
                     Text(
                       _isRecording
-                          ? 'تۆمارکردنی دەنگ بەردەوامە...'
+                          ? _l(
+                              lang,
+                              en: 'Recording audio...',
+                              ar: 'جارٍ تسجيل الصوت...',
+                              ku: 'تۆمارکردنی دەنگ بەردەوامە...',
+                            )
                           : (_audioFileName != null
-                                ? 'فایلی ئامادەکراو: $_audioFileName'
-                                : 'دەستبەکاربە بە تۆمارکردن یان هەڵبژاردنی فایل'),
+                                ? _l(
+                                    lang,
+                                    en: 'Ready file: $_audioFileName',
+                                    ar: 'الملف الجاهز: $_audioFileName',
+                                    ku: 'فایلی ئامادەکراو: $_audioFileName',
+                                  )
+                                : _l(
+                                    lang,
+                                    en: 'Start by recording or selecting an audio file',
+                                    ar: 'ابدأ بالتسجيل أو اختيار ملف صوتي',
+                                    ku: 'دەستبەکاربە بە تۆمارکردن یان هەڵبژاردنی فایل',
+                                  )),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -474,7 +617,19 @@ class _TeacherLectureRecorderScreenState
                             color: Colors.white,
                           ),
                           label: Text(
-                            _isRecording ? 'ڕاگرتنی تۆمار' : 'تۆمارکردنی نوێ',
+                            _isRecording
+                                ? _l(
+                                    lang,
+                                    en: 'Stop Recording',
+                                    ar: 'إيقاف التسجيل',
+                                    ku: 'ڕاگرتنی تۆمار',
+                                  )
+                                : _l(
+                                    lang,
+                                    en: 'New Recording',
+                                    ar: 'تسجيل جديد',
+                                    ku: 'تۆمارکردنی نوێ',
+                                  ),
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
@@ -497,9 +652,14 @@ class _TeacherLectureRecorderScreenState
                             ),
                           ),
                           icon: const Icon(Icons.file_upload_outlined),
-                          label: const Text(
-                            'فایلی دەنگ',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          label: Text(
+                            _l(
+                              lang,
+                              en: 'Audio File',
+                              ar: 'ملف صوتي',
+                              ku: 'فایلی دەنگ',
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -524,10 +684,10 @@ class _TeacherLectureRecorderScreenState
                   elevation: 0,
                 ),
                 child: _isSubmitting
-                    ? const Row(
+                    ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(
+                          const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
@@ -537,28 +697,38 @@ class _TeacherLectureRecorderScreenState
                               ),
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            'خەریکی پڕۆسێسکردنە بە ژیری دەستکرد...',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'Processing with AI...',
+                              ar: 'جارٍ المعالجة بالذكاء الاصطناعي...',
+                              ku: 'خەریکی پڕۆسێسکردنە بە ژیری دەستکرد...',
+                            ),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          HugeIcon(
+                          const HugeIcon(
                             icon: HugeIcons.strokeRoundedAiMagic,
                             size: 20,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            'ناردن و پڕۆسێسکردن بە ژیری دەستکرد',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'Submit & Process with AI',
+                              ar: 'إرسال ومعالجة بالذكاء الاصطناعي',
+                              ku: 'ناردن و پڕۆسێسکردن بە ژیری دەستکرد',
+                            ),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -600,13 +770,13 @@ class _TeacherLectureRecorderScreenState
               // ─── 7-State Pipeline Progress Indicator ─────────────────────────
               if (_currentJob != null) ...[
                 const SizedBox(height: 24),
-                _buildPipelineProgressCard(_currentJob!, isDark),
+                _buildPipelineProgressCard(_currentJob!, isDark, lang),
               ],
 
               // ─── Study Materials Results ─────────────────────────────────────
               if (_currentJob?.result != null) ...[
                 const SizedBox(height: 24),
-                _buildResultsView(_currentJob!.result!, isDark),
+                _buildResultsView(_currentJob!.result!, isDark, lang),
               ],
             ],
           ),
@@ -617,14 +787,18 @@ class _TeacherLectureRecorderScreenState
 
   // ─── 7-State Pipeline Progress UI ────────────────────────────────────────────
 
-  Widget _buildPipelineProgressCard(LectureAudioJobModel job, bool isDark) {
+  Widget _buildPipelineProgressCard(
+    LectureAudioJobModel job,
+    bool isDark,
+    LanguageProvider lang,
+  ) {
     final states = [
-      {'status': AudioJobStatus.queued, 'label': 'لە نۆرەدا'},
-      {'status': AudioJobStatus.processing, 'label': 'ئامادەکردن'},
-      {'status': AudioJobStatus.transcribing, 'label': 'دەرهێنانی دەق'},
-      {'status': AudioJobStatus.summarizing, 'label': 'کورتکردنەوە'},
-      {'status': AudioJobStatus.generating, 'label': 'دروستکردنی کویز'},
-      {'status': AudioJobStatus.completed, 'label': 'تەواوبوو'},
+      {'status': AudioJobStatus.queued, 'label': _statusLabel(AudioJobStatus.queued, lang)},
+      {'status': AudioJobStatus.processing, 'label': _statusLabel(AudioJobStatus.processing, lang)},
+      {'status': AudioJobStatus.transcribing, 'label': _statusLabel(AudioJobStatus.transcribing, lang)},
+      {'status': AudioJobStatus.summarizing, 'label': _statusLabel(AudioJobStatus.summarizing, lang)},
+      {'status': AudioJobStatus.generating, 'label': _statusLabel(AudioJobStatus.generating, lang)},
+      {'status': AudioJobStatus.completed, 'label': _statusLabel(AudioJobStatus.completed, lang)},
     ];
 
     final currentIndex = states.indexWhere((s) => s['status'] == job.status);
@@ -647,7 +821,12 @@ class _TeacherLectureRecorderScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'دۆخی ئەرک: ${job.status.displayNameKu}',
+                _l(
+                  lang,
+                  en: 'Job Status: ${_statusLabel(job.status, lang)}',
+                  ar: 'حالة المهمة: ${_statusLabel(job.status, lang)}',
+                  ku: 'دۆخی ئەرک: ${_statusLabel(job.status, lang)}',
+                ),
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 14,
@@ -723,7 +902,11 @@ class _TeacherLectureRecorderScreenState
 
   // ─── Study Materials Results View ────────────────────────────────────────────
 
-  Widget _buildResultsView(LectureAudioResultModel res, bool isDark) {
+  Widget _buildResultsView(
+    LectureAudioResultModel res,
+    bool isDark,
+    LanguageProvider lang,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -732,11 +915,11 @@ class _TeacherLectureRecorderScreenState
           labelColor: ZankoColors.primary,
           unselectedLabelColor: Colors.grey,
           indicatorColor: ZankoColors.primary,
-          tabs: const [
-            Tab(text: 'پوختە'),
-            Tab(text: 'دەقی وانە'),
-            Tab(text: 'فلاشکارت'),
-            Tab(text: 'کویز'),
+          tabs: [
+            Tab(text: _l(lang, en: 'Summary', ar: 'الملخص', ku: 'پوختە')),
+            Tab(text: _l(lang, en: 'Transcript', ar: 'النص', ku: 'دەقی وانە')),
+            Tab(text: _l(lang, en: 'Flashcards', ar: 'البطاقات', ku: 'فلاشکارت')),
+            Tab(text: _l(lang, en: 'Quiz', ar: 'الاختبار', ku: 'کویز')),
           ],
         ),
         const SizedBox(height: 16),
@@ -763,9 +946,14 @@ class _TeacherLectureRecorderScreenState
                     ),
                     if (res.keyTakeaways.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      const Text(
-                        'خاڵە سەرەکییەکان:',
-                        style: TextStyle(
+                      Text(
+                        _l(
+                          lang,
+                          en: 'Key Takeaways:',
+                          ar: 'النقاط الرئيسية:',
+                          ku: 'خاڵە سەرەکییەکان:',
+                        ),
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
@@ -815,9 +1003,14 @@ class _TeacherLectureRecorderScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'دەقی تەواوی وانەکە:',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          Text(
+                            _l(
+                              lang,
+                              en: 'Full Lecture Transcript:',
+                              ar: 'النص الكامل للمحاضرة:',
+                              ku: 'دەقی تەواوی وانەکە:',
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           IconButton(
                             icon: const Icon(Icons.copy_rounded, size: 18),
@@ -826,8 +1019,15 @@ class _TeacherLectureRecorderScreenState
                                 ClipboardData(text: res.transcript),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('دەق لەبەرگیرایەوە! 📋'),
+                                SnackBar(
+                                  content: Text(
+                                    _l(
+                                      lang,
+                                      en: 'Transcript copied! 📋',
+                                      ar: 'تم نسخ النص! 📋',
+                                      ku: 'دەق لەبەرگیرایەوە! 📋',
+                                    ),
+                                  ),
                                 ),
                               );
                             },
@@ -846,7 +1046,16 @@ class _TeacherLectureRecorderScreenState
 
               // 3. Flashcards Tab
               res.flashcards.isEmpty
-                  ? const Center(child: Text('فلاشکارت بوونی نییە'))
+                  ? Center(
+                      child: Text(
+                        _l(
+                          lang,
+                          en: 'No flashcards available',
+                          ar: 'لا توجد بطاقات تعليمية',
+                          ku: 'فلاشکارت بوونی نییە',
+                        ),
+                      ),
+                    )
                   : Column(
                       children: [
                         Expanded(
@@ -861,21 +1070,9 @@ class _TeacherLectureRecorderScreenState
                               margin: const EdgeInsets.all(8),
                               padding: const EdgeInsets.all(24),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: _showFlashcardBack
-                                      ? [
-                                          ZankoColors.success,
-                                          ZankoColors.success.withValues(
-                                            alpha: 0.8,
-                                          ),
-                                        ]
-                                      : [
-                                          ZankoColors.primary,
-                                          ZankoColors.primary.withValues(
-                                            alpha: 0.8,
-                                          ),
-                                        ],
-                                ),
+                                color: _showFlashcardBack
+                                    ? ZankoColors.success
+                                    : ZankoColors.primary,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Center(
@@ -899,7 +1096,12 @@ class _TeacherLectureRecorderScreenState
                           ),
                         ),
                         Text(
-                          'کارت: ${_currentFlashcardIndex + 1} لە ${res.flashcards.length} (کرتە بکە بۆ پێچەوانەکردنەوە)',
+                          _l(
+                            lang,
+                            en: 'Card: ${_currentFlashcardIndex + 1} of ${res.flashcards.length} (Tap to flip)',
+                            ar: 'بطاقة: ${_currentFlashcardIndex + 1} من ${res.flashcards.length} (اضغط للقلب)',
+                            ku: 'کارت: ${_currentFlashcardIndex + 1} لە ${res.flashcards.length} (کرتە بکە بۆ پێچەوانەکردنەوە)',
+                          ),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -939,7 +1141,16 @@ class _TeacherLectureRecorderScreenState
 
               // 4. Quiz Tab
               (res.quiz == null || res.quiz!.questions.isEmpty)
-                  ? const Center(child: Text('کویز بوونی نییە'))
+                  ? Center(
+                      child: Text(
+                        _l(
+                          lang,
+                          en: 'No quiz available',
+                          ar: 'لا يوجد اختبار',
+                          ku: 'کویز بوونی نییە',
+                        ),
+                      ),
+                    )
                   : ListView.builder(
                       itemCount: res.quiz!.questions.length,
                       itemBuilder: (context, qIdx) {
@@ -1007,7 +1218,12 @@ class _TeacherLectureRecorderScreenState
                                 if (q.explanation.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'ڕوونکردنەوە: ${q.explanation}',
+                                    _l(
+                                      lang,
+                                      en: 'Explanation: ${q.explanation}',
+                                      ar: 'الشرح: ${q.explanation}',
+                                      ku: 'ڕوونکردنەوە: ${q.explanation}',
+                                    ),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: isDark

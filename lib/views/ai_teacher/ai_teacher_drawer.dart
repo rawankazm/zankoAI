@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
 import '../../services/ai_teacher_voice_service.dart';
 import '../../services/language_provider.dart';
 import '../../theme.dart';
+import '../../widgets/apple_ui_components.dart';
 import '../homework/homework_solver_screen.dart';
 import '../quiz/ai_exam_generator_screen.dart';
 import '../flashcards/flashcards_screen.dart';
@@ -21,7 +21,7 @@ typedef DrawerResultCallback = void Function({
   String? langMode,
 });
 
-/// Clean, text-first Gemini-style menu drawer for AI Teacher.
+/// Modern, compact, flat-styled menu drawer for AI Teacher.
 class AiTeacherDrawer extends StatefulWidget {
   final int currentModeIndex;
   final String currentLangMode;
@@ -39,20 +39,7 @@ class AiTeacherDrawer extends StatefulWidget {
 }
 
 class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
-  late String _selectedLang;
   final AiTeacherVoiceService _voiceService = AiTeacherVoiceService();
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedLang = widget.currentLangMode;
-  }
-
-  void _selectMode(int index) {
-    HapticFeedback.lightImpact();
-    Navigator.of(context).pop();
-    widget.onResult(modeIndex: index, langMode: _selectedLang);
-  }
 
   void _selectAction(String action) {
     HapticFeedback.lightImpact();
@@ -60,18 +47,8 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
     widget.onResult(
       modeIndex: widget.currentModeIndex,
       action: action,
-      langMode: _selectedLang,
+      langMode: 'auto',
     );
-  }
-
-  Future<void> _setLang(String code) async {
-    HapticFeedback.selectionClick();
-    setState(() => _selectedLang = code);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('ai_teacher_lang_mode', code);
-    } catch (_) {}
-    widget.onResult(modeIndex: widget.currentModeIndex, langMode: code);
   }
 
   @override
@@ -82,96 +59,75 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
     final isVip = authService.currentUser?.isVip ?? false;
 
     final bgColor = isDark ? const Color(0xFF0F141C) : Colors.white;
-    final dividerColor = isDark
-        ? const Color(0xFF1E2638)
-        : const Color(0xFFF1F5F9);
+    final surfaceColor =
+        isDark ? const Color(0xFF161E2B) : const Color(0xFFF8FAFC);
+    final borderColor =
+        isDark ? const Color(0xFF222D3E) : const Color(0xFFE2E8F0);
 
     return Drawer(
-      width: MediaQuery.of(context).size.width * 0.84,
+      width: MediaQuery.of(context).size.width,
       backgroundColor: bgColor,
       elevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topRight: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: Column(
           children: [
-            // ── Minimalist Clean Header ───────────────────────────────────────
-            _buildDrawerHeader(isDark, lang, isVip),
+            _buildDrawerHeader(isDark, lang, isVip, surfaceColor, borderColor),
+            Divider(height: 1, color: borderColor),
 
-            Divider(height: 1, color: dividerColor),
-
-            // ── Text Sections List ───────────────────────────────────────────
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 children: [
-                  // 1. Teaching Modes (Text Section)
-                  _buildSectionHeader(
-                    lang.translate('filter_modes'),
-                    isDark,
-                  ),
-                  const SizedBox(height: 4),
-                  _buildModesTextSection(isDark, lang),
+                  // Smart Tools (Grouped card)
+                  _buildSectionHeader(lang.translate('filter_tools'), isDark),
+                  const SizedBox(height: 8),
+                  _buildToolsGroup(isDark, lang, surfaceColor, borderColor),
 
-                  _buildDivider(dividerColor),
+                  const SizedBox(height: 18),
 
-                  // 2. Response Language (Text Section)
-                  _buildSectionHeader(
-                    lang.translate('section_lang_title'),
-                    isDark,
-                  ),
-                  const SizedBox(height: 6),
-                  _buildLanguageTextSection(isDark, lang),
-
-                  _buildDivider(dividerColor),
-
-                  // 3. Smart Tools (Text Section)
-                  _buildSectionHeader(
-                    lang.translate('filter_tools'),
-                    isDark,
-                  ),
-                  const SizedBox(height: 4),
-                  _buildToolsTextSection(isDark, lang),
-
-                  _buildDivider(dividerColor),
-
-                  // 4. Voice Controls (Text Section)
+                  // 4. Voice Controls
                   _buildSectionHeader(
                     lang.translate('section_voice_title'),
                     isDark,
                   ),
-                  const SizedBox(height: 6),
-                  _buildVoiceTextSection(isDark, lang),
-
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+                  _buildVoiceControls(isDark, lang, surfaceColor, borderColor),
                 ],
               ),
             ),
 
-            // ── VIP Footer (if not VIP) ──────────────────────────────────────
-            if (!isVip) ...[
-              Divider(height: 1, color: dividerColor),
-              _buildVipFooter(isDark, lang),
-            ],
+            if (!isVip) _buildVipFooter(isDark, lang),
           ],
         ),
       ),
     );
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Header: Simple & Clean
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildDrawerHeader(bool isDark, LanguageProvider lang, bool isVip) {
+  Widget _buildDrawerHeader(
+    bool isDark,
+    LanguageProvider lang,
+    bool isVip,
+    Color surfaceColor,
+    Color borderColor,
+  ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: ZankoColors.primary,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Center(
+              child: CuteAiBotIcon(size: 22, color: Colors.white, strokeWidth: 2),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,35 +135,37 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      lang.translate('ai_tutor'),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                        letterSpacing: -0.3,
+                    Flexible(
+                      child: Text(
+                        lang.translate('ai_tutor'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF0F172A),
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                     if (isVip) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
+                          horizontal: 6,
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                            width: 0.8,
-                          ),
                         ),
                         child: const Text(
-                          'VIP 👑',
+                          'VIP',
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w800,
                             color: Color(0xFFD97706),
                           ),
                         ),
@@ -215,294 +173,335 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '⚡ Gemini 3.7 • ${lang.translate('mode_active_badge')}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: ZankoColors.primary,
-                  ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      lang.translate('mode_active_badge'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedCancel01,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
-              size: 20,
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: () => Navigator.of(context).pop(),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: surfaceColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: borderColor),
+              ),
+              child: Center(
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedCancel01,
+                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                  size: 17,
+                ),
+              ),
             ),
-            splashRadius: 20,
-            tooltip: 'Close',
           ),
         ],
       ),
     );
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Section Header Label
-  // ──────────────────────────────────────────────────────────────────────────
   Widget _buildSectionHeader(String title, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4, left: 6, right: 6),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.4,
-          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-        ),
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.2,
+        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
       ),
     );
   }
 
-  Widget _buildDivider(Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Divider(height: 1, color: color),
-    );
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // 1. Teaching Modes: Pure Clean Text Rows
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildModesTextSection(bool isDark, LanguageProvider lang) {
-    final modes = [
-      {
-        'idx': 0,
-        'title': lang.translate('mode_general_title'),
-        'desc': lang.translate('mode_general_desc'),
-      },
-      {
-        'idx': 1,
-        'title': lang.translate('mode_math_title'),
-        'desc': lang.translate('mode_math_desc'),
-      },
-      {
-        'idx': 2,
-        'title': lang.translate('mode_code_title'),
-        'desc': lang.translate('mode_code_desc'),
-      },
-      {
-        'idx': 3,
-        'title': lang.translate('mode_medical_title'),
-        'desc': lang.translate('mode_medical_desc'),
-      },
-      {
-        'idx': 4,
-        'title': lang.translate('mode_summarize_title'),
-        'desc': lang.translate('mode_summarize_desc'),
-      },
-      {
-        'idx': 5,
-        'title': lang.translate('mode_exam_title'),
-        'desc': lang.translate('mode_exam_desc'),
-      },
-    ];
-
-    return Column(
-      children: modes.map((m) {
-        final idx = m['idx'] as int;
-        final isSelected = widget.currentModeIndex == idx;
-        final title = m['title'] as String;
-        final desc = m['desc'] as String;
-
-        return _buildTextItemRow(
-          title: title,
-          subtitle: desc,
-          isSelected: isSelected,
-          isDark: isDark,
-          onTap: () => _selectMode(idx),
-        );
-      }).toList(),
-    );
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // 2. Response Language: Clean Dropdown Style
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildLanguageTextSection(bool isDark, LanguageProvider lang) {
-    final languages = [
-      {'code': 'auto', 'label': lang.translate('lang_auto')},
-      {'code': 'ku', 'label': lang.translate('lang_ku')},
-      {'code': 'badini', 'label': 'بادینی 🏔️'},
-      {'code': 'ar', 'label': lang.translate('lang_ar')},
-      {'code': 'en', 'label': lang.translate('lang_en')},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF151D2A) : const Color(0xFFF8FAFD),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? const Color(0xFF222F42) : const Color(0xFFE2E8F0),
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: _selectedLang,
-          isExpanded: true,
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowDown01,
-            color: isDark ? Colors.white60 : const Color(0xFF64748B),
-            size: 18,
+  String _stripEmojis(String text) {
+    return text
+        .replaceAll(
+          RegExp(
+            r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]',
+            unicode: true,
           ),
-          dropdownColor: isDark ? const Color(0xFF161E2C) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          elevation: 6,
-          items: languages.map((l) {
-            final code = l['code'] as String;
-            final label = l['label'] as String;
-            final isSelected = _selectedLang == code;
-            return DropdownMenuItem<String>(
-              value: code,
-              child: Row(
-                children: [
-                  HugeIcon(
-                    icon: HugeIcons.strokeRoundedTranslate,
-                    color: isSelected
-                        ? ZankoColors.primary
-                        : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
-                    size: 16,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? ZankoColors.primary
-                            : (isDark ? Colors.white : const Color(0xFF1E293B)),
-                      ),
-                    ),
-                  ),
-                  if (isSelected)
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedTick02,
-                      color: ZankoColors.primary,
-                      size: 16,
-                    ),
-                ],
-              ),
-            );
-          }).toList(),
-          onChanged: (String? code) {
-            if (code != null) _setLang(code);
-          },
-        ),
-      ),
-    );
+          '',
+        )
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .trim();
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 3. Smart Tools: Clean Text Rows
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildToolsTextSection(bool isDark, LanguageProvider lang) {
-    final tools = [
-      {
-        'title': lang.translate('tool_homework_title'),
-        'desc': lang.translate('tool_homework_sub'),
-        'icon': HugeIcons.strokeRoundedBookOpen01,
-        'onTap': () {
+  Widget _buildToolsGroup(
+    bool isDark,
+    LanguageProvider lang,
+    Color surfaceColor,
+    Color borderColor,
+  ) {
+    final tools = <
+        ({
+          String title,
+          String desc,
+          dynamic icon,
+          Color color,
+          VoidCallback onTap,
+        })>[
+      (
+        title: lang.translate('tool_homework_title'),
+        desc: lang.translate('tool_homework_sub'),
+        icon: HugeIcons.strokeRoundedBookOpen01,
+        color: ZankoColors.primary,
+        onTap: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const HomeworkSolverScreen()),
           );
         },
-      },
-      {
-        'title': lang.translate('tool_exam_title'),
-        'desc': lang.translate('tool_exam_sub'),
-        'icon': HugeIcons.strokeRoundedTask01,
-        'onTap': () {
+      ),
+      (
+        title: lang.translate('tool_exam_title'),
+        desc: lang.translate('tool_exam_sub'),
+        icon: HugeIcons.strokeRoundedTask01,
+        color: const Color(0xFF10B981),
+        onTap: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const AiExamGeneratorScreen()),
           );
         },
-      },
-      {
-        'title': lang.translate('tool_voice_title'),
-        'desc': lang.translate('tool_voice_sub'),
-        'icon': HugeIcons.strokeRoundedMic01,
-        'onTap': () {
+      ),
+      (
+        title: lang.translate('tool_voice_title'),
+        desc: lang.translate('tool_voice_sub'),
+        icon: HugeIcons.strokeRoundedMic01,
+        color: const Color(0xFF8B5CF6),
+        onTap: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const KurdishVoiceTutorScreen()),
           );
         },
-      },
-      {
-        'title': lang.translate('tool_camera_title'),
-        'desc': lang.translate('tool_camera_sub'),
-        'icon': HugeIcons.strokeRoundedCamera01,
-        'onTap': () => _selectAction('camera'),
-      },
-      {
-        'title': lang.translate('tool_pdf_title'),
-        'desc': lang.translate('tool_pdf_sub'),
-        'icon': HugeIcons.strokeRoundedDocumentCode,
-        'onTap': () => _selectAction('pdf'),
-      },
-      {
-        'title': lang.translate('tool_flashcard_title'),
-        'desc': lang.translate('tool_flashcard_sub'),
-        'icon': HugeIcons.strokeRoundedLayers01,
-        'onTap': () {
+      ),
+      (
+        title: lang.translate('tool_camera_title'),
+        desc: lang.translate('tool_camera_sub'),
+        icon: HugeIcons.strokeRoundedCamera01,
+        color: const Color(0xFF0284C7),
+        onTap: () => _selectAction('camera'),
+      ),
+      (
+        title: lang.translate('tool_pdf_title'),
+        desc: lang.translate('tool_pdf_sub'),
+        icon: HugeIcons.strokeRoundedDocumentCode,
+        color: const Color(0xFFFF3B30),
+        onTap: () => _selectAction('pdf'),
+      ),
+      (
+        title: lang.translate('tool_flashcard_title'),
+        desc: lang.translate('tool_flashcard_sub'),
+        icon: HugeIcons.strokeRoundedLayers01,
+        color: const Color(0xFFF59E0B),
+        onTap: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
           );
         },
-      },
-      {
-        'title': lang.translate('tool_notes_title'),
-        'desc': lang.translate('tool_notes_sub'),
-        'icon': HugeIcons.strokeRoundedNote01,
-        'onTap': () {
+      ),
+      (
+        title: lang.translate('tool_notes_title'),
+        desc: lang.translate('tool_notes_sub'),
+        icon: HugeIcons.strokeRoundedNote01,
+        color: const Color(0xFF0EA5E9),
+        onTap: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const NotesScreen()),
           );
         },
-      },
+      ),
     ];
 
+    final chevron = lang.isRtl
+        ? HugeIcons.strokeRoundedArrowLeft01
+        : HugeIcons.strokeRoundedArrowRight01;
+
+    final gridTools = tools.take(6).toList();
+    final bottomTool = tools.last;
+
     return Column(
-      children: tools.map((t) {
-        return _buildTextItemRow(
-          title: t['title'] as String,
-          subtitle: t['desc'] as String,
-          isSelected: false,
-          isDark: isDark,
-          leadingIcon: t['icon'] as dynamic,
-          showArrow: true,
-          onTap: t['onTap'] as VoidCallback,
-        );
-      }).toList(),
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = 8.0;
+            final cardWidth = (constraints.maxWidth - spacing) / 2;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: gridTools.map((t) {
+                return SizedBox(
+                  width: cardWidth,
+                  child: Material(
+                    color: surfaceColor,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        t.onTap();
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: t.color.withValues(alpha: 0.13),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Center(
+                                    child: HugeIcon(
+                                      icon: t.icon,
+                                      color: t.color,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                                HugeIcon(
+                                  icon: chevron,
+                                  color: isDark
+                                      ? Colors.white24
+                                      : const Color(0xFFCBD5E1),
+                                  size: 14,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 9),
+                            Text(
+                              _stripEmojis(t.title),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              bottomTool.onTap();
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: bottomTool.color.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Center(
+                      child: HugeIcon(
+                        icon: bottomTool.icon,
+                        color: bottomTool.color,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _stripEmojis(bottomTool.title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                      ),
+                    ),
+                  ),
+                  HugeIcon(
+                    icon: chevron,
+                    color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
+                    size: 15,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 4. Voice Controls: Simple Clean Text Settings
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildVoiceTextSection(bool isDark, LanguageProvider lang) {
+  Widget _buildVoiceControls(
+    bool isDark,
+    LanguageProvider lang,
+    Color surfaceColor,
+    Color borderColor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF151D2A) : const Color(0xFFF8FAFD),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? const Color(0xFF222F42) : const Color(0xFFE2E8F0),
-        ),
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -549,38 +548,40 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
             ],
           ),
           const SizedBox(height: 10),
-          Divider(
-            height: 1,
-            color: isDark ? const Color(0xFF222F42) : const Color(0xFFE2E8F0),
-          ),
+          Divider(height: 1, color: borderColor),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                lang.translate('voice_speed'),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white70 : const Color(0xFF334155),
+              Expanded(
+                child: Text(
+                  lang.translate('voice_speed'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white70 : const Color(0xFF334155),
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [0.75, 1.0, 1.25].map((speed) {
                   final isCurrent =
                       (_voiceService.playbackSpeed - speed).abs() < 0.05;
                   return Padding(
-                    padding: const EdgeInsets.only(left: 4),
+                    padding: const EdgeInsetsDirectional.only(start: 6),
                     child: InkWell(
                       onTap: () {
                         setState(() => _voiceService.setSpeed(speed));
                       },
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 9,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: isCurrent
@@ -588,7 +589,7 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
                               : (isDark
                                   ? const Color(0xFF222D3E)
                                   : const Color(0xFFEEF3FA)),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '${speed}x',
@@ -596,7 +597,7 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
                             fontSize: 11,
                             fontWeight: isCurrent
                                 ? FontWeight.bold
-                                : FontWeight.w500,
+                                : FontWeight.w600,
                             color: isCurrent
                                 ? Colors.white
                                 : (isDark
@@ -616,149 +617,78 @@ class _AiTeacherDrawerState extends State<AiTeacherDrawer> {
     );
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 5. VIP Upgrade Footer
-  // ──────────────────────────────────────────────────────────────────────────
   Widget _buildVipFooter(bool isDark, LanguageProvider lang) {
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).pop();
-        VipUpgradeSheet.show(context);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        color: isDark ? const Color(0xFF131A26) : const Color(0xFFFFFBEB),
-        child: Row(
-          children: [
-            const Text('👑', style: TextStyle(fontSize: 16)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    lang.translate('vip_promo_title'),
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFD97706),
-                    ),
-                  ),
-                  Text(
-                    lang.translate('vip_promo_sub'),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: isDark
-                          ? const Color(0xFFFBBF24).withValues(alpha: 0.8)
-                          : const Color(0xFF92400E),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: Color(0xFFD97706),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    final chevron = lang.isRtl
+        ? HugeIcons.strokeRoundedArrowLeft01
+        : HugeIcons.strokeRoundedArrowRight01;
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // Common Reusable Text Item Row
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildTextItemRow({
-    required String title,
-    String? subtitle,
-    required bool isSelected,
-    required bool isDark,
-    dynamic leadingIcon,
-    bool showArrow = false,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark
-                    ? ZankoColors.primary.withValues(alpha: 0.16)
-                    : ZankoColors.primary.withValues(alpha: 0.08))
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              if (leadingIcon != null) ...[
-                HugeIcon(
-                  icon: leadingIcon,
-                  color: isDark ? Colors.white70 : const Color(0xFF475569),
-                  size: 18,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+      child: Material(
+        color: ZankoColors.primary,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () {
+            Navigator.of(context).pop();
+            VipUpgradeSheet.show(context);
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: isSelected
-                            ? ZankoColors.primary
-                            : (isDark
-                                ? Colors.white
-                                : const Color(0xFF1E293B)),
-                      ),
-                    ),
-                    if (subtitle != null && subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 1.5),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? Colors.white54
-                              : const Color(0xFF64748B),
-                        ),
+                        _stripEmojis(lang.translate('vip_promo_title')),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        lang.translate('vip_promo_sub'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (isSelected)
+                const SizedBox(width: 6),
                 HugeIcon(
-                  icon: HugeIcons.strokeRoundedTick02,
-                  color: ZankoColors.primary,
-                  size: 18,
-                )
-              else if (showArrow)
-                HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: isDark ? Colors.white30 : const Color(0xFF94A3B8),
+                  icon: chevron,
                   size: 16,
+                  color: Colors.white,
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -207,6 +207,13 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
     }
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   String _localizedCity(String rawCity, LanguageProvider lang) {
     if (rawCity.contains('هەولێر') ||
         rawCity.toLowerCase().contains('erbil') ||
@@ -224,6 +231,29 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
     if (rawCity.contains('هەڵەبجە') ||
         rawCity.toLowerCase().contains('halabja')) {
       return lang.translate('city_halabja');
+    }
+    if (rawCity.contains('سۆران') || rawCity.toLowerCase().contains('soran')) {
+      return _l(lang, en: 'Soran', ar: 'سوران', ku: 'سۆران');
+    }
+    if (rawCity.contains('کۆیە') || rawCity.toLowerCase().contains('koya')) {
+      return _l(lang, en: 'Koya', ar: 'كويسنجق', ku: 'کۆیە');
+    }
+    if (rawCity.contains('گەرمیان') ||
+        rawCity.toLowerCase().contains('garmian')) {
+      return _l(lang, en: 'Garmian', ar: 'كرميان', ku: 'گەرمیان');
+    }
+    if (rawCity.contains('زاخۆ') || rawCity.toLowerCase().contains('zakho')) {
+      return _l(lang, en: 'Zakho', ar: 'زاخو', ku: 'زاخۆ');
+    }
+    if (rawCity.contains('ڕانیە') || rawCity.toLowerCase().contains('ranya')) {
+      return _l(lang, en: 'Ranya', ar: 'رانية', ku: 'ڕانیە');
+    }
+    if (rawCity.contains('ئاکرێ') || rawCity.toLowerCase().contains('akre')) {
+      return _l(lang, en: 'Akre', ar: 'عقرة', ku: 'ئاکرێ');
+    }
+    if (rawCity.contains('چەمچەماڵ') ||
+        rawCity.toLowerCase().contains('chamchamal')) {
+      return _l(lang, en: 'Chamchamal', ar: 'جمجمال', ku: 'چەمچەماڵ');
     }
     return rawCity;
   }
@@ -582,18 +612,8 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                             vertical: 7,
                           ),
                           decoration: BoxDecoration(
-                            gradient: isSelected
-                                ? const LinearGradient(
-                                    colors: [
-                                      Color(0xFF035EC2),
-                                      Color(0xFF024A9B),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  )
-                                : null,
                             color: isSelected
-                                ? null
+                                ? const Color(0xFF035EC2)
                                 : (isDark
                                       ? const Color(0xFF111620)
                                       : const Color(0xFFF1F5F9)),
@@ -649,23 +669,12 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                             duration: const Duration(milliseconds: 200),
                             height: 52,
                             decoration: BoxDecoration(
-                              gradient:
-                                  (!_hasSearched || _activeTab == 'departments')
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xFF035EC2),
-                                        Color(0xFF024A9B),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    )
-                                  : null,
                               color:
-                                  (_hasSearched && _activeTab != 'departments')
-                                  ? (isDark
+                                  (!_hasSearched || _activeTab == 'departments')
+                                  ? const Color(0xFF035EC2)
+                                  : (isDark
                                         ? const Color(0xFF141D2B)
-                                        : const Color(0xFFEAF2FD))
-                                  : null,
+                                        : const Color(0xFFEAF2FD)),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color:
@@ -689,40 +698,29 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                                   : [],
                             ),
                             child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  HugeIcon(
-                                    icon: HugeIcons.strokeRoundedSearch01,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Text(
+                                  _hasSearched &&
+                                          _matchedDepartments.isNotEmpty
+                                      ? '${t('zankoline_find_btn')} (${_matchedDepartments.length})'
+                                      : t('zankoline_find_btn'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
                                     color:
                                         (!_hasSearched ||
                                             _activeTab == 'departments')
                                         ? Colors.white
                                         : primaryBlue,
-                                    size: 18,
+                                    letterSpacing: -0.2,
                                   ),
-                                  const SizedBox(width: 7),
-                                  Flexible(
-                                    child: Text(
-                                      _hasSearched &&
-                                              _matchedDepartments.isNotEmpty
-                                          ? '${t('zankoline_find_btn')} (${_matchedDepartments.length})'
-                                          : t('zankoline_find_btn'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        color:
-                                            (!_hasSearched ||
-                                                _activeTab == 'departments')
-                                            ? Colors.white
-                                            : primaryBlue,
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -738,26 +736,13 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                             duration: const Duration(milliseconds: 200),
                             height: 52,
                             decoration: BoxDecoration(
-                              gradient: (!_hasSearched || _activeTab == 'ai')
-                                  ? LinearGradient(
-                                      colors: isDark
-                                          ? [
-                                              const Color(0xFF0D47A1),
-                                              const Color(0xFF0284C7),
-                                            ]
-                                          : [
-                                              const Color(0xFF0250A8),
-                                              const Color(0xFF0EA5E9),
-                                            ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    )
-                                  : null,
-                              color: (_hasSearched && _activeTab != 'ai')
+                              color: (!_hasSearched || _activeTab == 'ai')
                                   ? (isDark
+                                        ? const Color(0xFF0D47A1)
+                                        : const Color(0xFF0284C7))
+                                  : (isDark
                                         ? const Color(0xFF132238)
-                                        : const Color(0xFFE8F6FD))
-                                  : null,
+                                        : const Color(0xFFE8F6FD)),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: (!_hasSearched || _activeTab == 'ai')
@@ -781,47 +766,27 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                                   : [],
                             ),
                             child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: Image.asset(
-                                      'assets/images/robot.png',
-                                      fit: BoxFit.contain,
-                                      errorBuilder: (c, e, s) => HugeIcon(
-                                        icon: HugeIcons.strokeRoundedAiMagic,
-                                        color:
-                                            (!_hasSearched ||
-                                                _activeTab == 'ai')
-                                            ? Colors.white
-                                            : const Color(0xFF0284C7),
-                                        size: 18,
-                                      ),
-                                    ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Text(
+                                  t('zankoline_ai_advice_btn'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color:
+                                        (!_hasSearched || _activeTab == 'ai')
+                                        ? Colors.white
+                                        : (isDark
+                                              ? const Color(0xFF38BDF8)
+                                              : const Color(0xFF0284C7)),
+                                    letterSpacing: -0.2,
                                   ),
-                                  const SizedBox(width: 7),
-                                  Flexible(
-                                    child: Text(
-                                      t('zankoline_ai_advice_btn'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        color:
-                                            (!_hasSearched ||
-                                                _activeTab == 'ai')
-                                            ? Colors.white
-                                            : (isDark
-                                                  ? const Color(0xFF38BDF8)
-                                                  : const Color(0xFF0284C7)),
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -1111,21 +1076,21 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'سۆران',
+                          label: _l(langProvider, en: 'Soran', ar: 'سوران', ku: 'سۆران'),
                           isSelected: _selectedCity == 'سۆران',
                           onTap: () => setState(() => _selectedCity = 'سۆران'),
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'کۆیە',
+                          label: _l(langProvider, en: 'Koya', ar: 'كويسنجق', ku: 'کۆیە'),
                           isSelected: _selectedCity == 'کۆیە',
                           onTap: () => setState(() => _selectedCity = 'کۆیە'),
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'گەرمیان',
+                          label: _l(langProvider, en: 'Garmian', ar: 'كرميان', ku: 'گەرمیان'),
                           isSelected: _selectedCity == 'گەرمیان',
                           onTap: () =>
                               setState(() => _selectedCity = 'گەرمیان'),
@@ -1133,21 +1098,21 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'زاخۆ',
+                          label: _l(langProvider, en: 'Zakho', ar: 'زاخو', ku: 'زاخۆ'),
                           isSelected: _selectedCity == 'زاخۆ',
                           onTap: () => setState(() => _selectedCity = 'زاخۆ'),
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'ڕانیە',
+                          label: _l(langProvider, en: 'Ranya', ar: 'رانية', ku: 'ڕانیە'),
                           isSelected: _selectedCity == 'ڕانیە',
                           onTap: () => setState(() => _selectedCity = 'ڕانیە'),
                           isDark: isDark,
                         ),
                         const SizedBox(width: 8),
                         _buildAppleCityChip(
-                          label: 'ئاکرێ',
+                          label: _l(langProvider, en: 'Akre', ar: 'عقرة', ku: 'ئاکرێ'),
                           isSelected: _selectedCity == 'ئاکرێ',
                           onTap: () => setState(() => _selectedCity = 'ئاکرێ'),
                           isDark: isDark,
@@ -1235,7 +1200,7 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
                                         child: Text(
                                           _isParallel
                                               ? '${t('parallel_label')}: %$cutoff (${t('general_label')}: %${dept.minMark})'
-                                              : '${t('min_mark_label')}: %$cutoff${dept.eveningMinMark != null ? ' | ئێواران: %${dept.eveningMinMark}' : ''}',
+                                              : '${t('min_mark_label')}: %$cutoff${dept.eveningMinMark != null ? ' | ${_l(langProvider, en: 'Evening', ar: 'مسائي', ku: 'ئێواران')}: %${dept.eveningMinMark}' : ''}',
                                           style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 11.5,
@@ -1536,15 +1501,8 @@ class _ZankolineScreenState extends State<ZankolineScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? const LinearGradient(
-                  colors: [Color(0xFF035EC2), Color(0xFF024A9B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
           color: isSelected
-              ? null
+              ? const Color(0xFF035EC2)
               : (isDark ? const Color(0xFF161B24) : Colors.white),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(

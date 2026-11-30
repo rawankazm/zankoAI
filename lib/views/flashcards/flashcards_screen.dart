@@ -25,11 +25,50 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   final Set<int> _learnedCardIndices = {};
   List<FlashcardModel> _localCards = [];
 
-  final List<Map<String, String>> _quickTopics = [
-    {'title': 'تۆڕەکانی کۆمپیوتەر', 'icon': '🌐'},
-    {'title': 'سیستەمی کارپێکردن', 'icon': '💻'},
-    {'title': 'ماتماتیک و کالکولەس', 'icon': '🧮'},
-    {'title': 'ژیرەیی دەستکرد AI', 'icon': '🤖'},
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
+  List<Map<String, String>> _quickTopics(LanguageProvider lang) => [
+    {
+      'title': _l(
+        lang,
+        en: 'Computer Networks',
+        ar: 'شبكات الحاسوب',
+        ku: 'تۆڕەکانی کۆمپیوتەر',
+      ),
+      'icon': '🌐',
+    },
+    {
+      'title': _l(
+        lang,
+        en: 'Operating Systems',
+        ar: 'أنظمة التشغيل',
+        ku: 'سیستەمی کارپێکردن',
+      ),
+      'icon': '💻',
+    },
+    {
+      'title': _l(
+        lang,
+        en: 'Math & Calculus',
+        ar: 'الرياضيات والتفاضل والتكامل',
+        ku: 'ماتماتیک و کالکولەس',
+      ),
+      'icon': '🧮',
+    },
+    {
+      'title': _l(
+        lang,
+        en: 'Artificial Intelligence (AI)',
+        ar: 'الذكاء الاصطناعي AI',
+        ku: 'ژیرەیی دەستکرد AI',
+      ),
+      'icon': '🤖',
+    },
   ];
 
   @override
@@ -83,11 +122,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
     final aiService = Provider.of<AiService>(context, listen: false);
     final dbService = Provider.of<DatabaseService>(context, listen: false);
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
 
     try {
       var cards = await aiService.generateFlashcards(topic);
       if (cards.isEmpty) {
-        cards = _generateFallbackCards(topic);
+        cards = _generateFallbackCards(topic, langProvider);
       }
       setState(() {
         _localCards = cards;
@@ -118,7 +158,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '✅ ${cards.length} فلاشکارد بە سەرکەوتوویی دروستکران!',
+              _l(
+                langProvider,
+                en: '✅ ${cards.length} flashcards generated successfully!',
+                ar: '✅ تم إنشاء ${cards.length} بطاقة تعليمية بنجاح!',
+                ku: '✅ ${cards.length} فلاشکارد بە سەرکەوتوویی دروستکران!',
+              ),
             ),
             backgroundColor: const Color(0xFF10B981),
             duration: const Duration(seconds: 2),
@@ -126,7 +171,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
         );
       }
     } catch (e) {
-      final fallbackCards = _generateFallbackCards(topic);
+      final fallbackCards = _generateFallbackCards(topic, langProvider);
       setState(() {
         _localCards = fallbackCards;
         _isGenerating = false;
@@ -154,7 +199,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '✅ ${fallbackCards.length} فلاشکارد بە سەرکەوتوویی ئامادەکران!',
+              _l(
+                langProvider,
+                en: '✅ ${fallbackCards.length} flashcards prepared successfully!',
+                ar: '✅ تم تجهيز ${fallbackCards.length} بطاقة تعليمية بنجاح!',
+                ku: '✅ ${fallbackCards.length} فلاشکارد بە سەرکەوتوویی ئامادەکران!',
+              ),
             ),
             backgroundColor: const Color(0xFF10B981),
             duration: const Duration(seconds: 2),
@@ -164,37 +214,77 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     }
   }
 
-  List<FlashcardModel> _generateFallbackCards(String topic) {
+  List<FlashcardModel> _generateFallbackCards(
+    String topic,
+    LanguageProvider lang,
+  ) {
     return [
       FlashcardModel(
         id: 'fc_1_${DateTime.now().millisecondsSinceEpoch}',
-        front: 'چەمکی بنەڕەتی بابەتەکە ($topic) چییە؟',
-        back:
-            'پێناسەی گشتی ($topic) بریتییە لە کۆمەڵە یاسا و چەمکە زانستییەکان کە بۆ شیکارکردن و تێگەیشتن لە بابەتەکە بەکاردێن.',
+        front: _l(
+          lang,
+          en: 'What is the core concept of $topic?',
+          ar: 'ما هو المفهوم الأساسي لموضوع ($topic)؟',
+          ku: 'چەمکی بنەڕەتی بابەتەکە ($topic) چییە؟',
+        ),
+        back: _l(
+          lang,
+          en: 'The general definition of $topic covers the core scientific rules and concepts used to analyze and understand this field.',
+          ar: 'التعريف العام لـ ($topic) يشمل مجموعة القواعد والمفاهيم العلمية المستخدمة في تحليل وفهم هذا المجال.',
+          ku: 'پێناسەی گشتی ($topic) بریتییە لە کۆمەڵە یاسا و چەمکە زانستییەکان کە بۆ شیکارکردن و تێگەیشتن لە بابەتەکە بەکاردێن.',
+        ),
       ),
       FlashcardModel(
         id: 'fc_2_${DateTime.now().millisecondsSinceEpoch}',
-        front: 'گرنگترین ئامانجی ($topic) لە بواری زانستیدا چییە؟',
-        back:
-            'باشترکردنی خێرایی، کەمکردنەوەی هەڵە مرۆییەکان، و گەیشتن بە ئەنجامی تێروتەسەلی زانستی.',
+        front: _l(
+          lang,
+          en: 'What is the main scientific goal of $topic?',
+          ar: 'ما هو الهدف العلمي الأهم لـ ($topic)؟',
+          ku: 'گرنگترین ئامانجی ($topic) لە بواری زانستیدا چییە؟',
+        ),
+        back: _l(
+          lang,
+          en: 'Improving efficiency, reducing human error, and achieving accurate, comprehensive scientific outcomes.',
+          ar: 'تحسين السرعة وتقليل الأخطاء البشرية والوصول إلى نتائج علمية دقيقة وشاملة.',
+          ku: 'باشترکردنی خێرایی، کەمکردنەوەی هەڵە مرۆییەکان، و گەیشتن بە ئەنجامی تێروتەسەلی زانستی.',
+        ),
       ),
       FlashcardModel(
         id: 'fc_3_${DateTime.now().millisecondsSinceEpoch}',
-        front: 'چۆن داتاکانی ($topic) شی دەکرێنەوە؟',
-        back:
-            'بە بەکارهێنانی مۆدێلی بیرکاری، فۆرمولە ستانداردەکان، و ئامرازە ئامارییەکان لە پرۆسەی فێربووندا.',
+        front: _l(
+          lang,
+          en: 'How is data analyzed in $topic?',
+          ar: 'كيف يتم تحليل البيانات في ($topic)؟',
+          ku: 'چۆن داتاکانی ($topic) شی دەکرێنەوە؟',
+        ),
+        back: _l(
+          lang,
+          en: 'By applying mathematical models, standard formulas, and statistical tools throughout the learning process.',
+          ar: 'باستخدام النماذج الرياضية والصيغ القياسية والأدوات الإحصائية في عملية التعلم.',
+          ku: 'بە بەکارهێنانی مۆدێلی بیرکاری، فۆرمولە ستانداردەکان، و ئامرازە ئامارییەکان لە پرۆسەی فێربووندا.',
+        ),
       ),
       FlashcardModel(
         id: 'fc_4_${DateTime.now().millisecondsSinceEpoch}',
-        front: 'ڕۆڵی زیرەکی دەستکرد (AI) لە ($topic) چییە؟',
-        back:
-            'ئۆتۆماتیکردنی پرۆسە دووبارەبووەکان، دروستکردنی پێشبینی زیرەکانە، و ئاسانکاری فێربوونی ئەکادیمی.',
+        front: _l(
+          lang,
+          en: 'What is the role of AI in $topic?',
+          ar: 'ما هو دور الذكاء الاصطناعي (AI) في ($topic)؟',
+          ku: 'ڕۆڵی زیرەکی دەستکرد (AI) لە ($topic) چییە؟',
+        ),
+        back: _l(
+          lang,
+          en: 'Automating repetitive workflows, generating intelligent predictions, and supporting academic learning.',
+          ar: 'أتمتة العمليات المتكررة، وإنشاء تنبؤات ذكية، وتسهيل التعلم الأكاديمي.',
+          ku: 'ئۆتۆماتیکردنی پرۆسە دووبارەبووەکان، دروستکردنی پێشبینی زیرەکانە، و ئاسانکاری فێربوونی ئەکادیمی.',
+        ),
       ),
     ];
   }
 
   void _shuffleDeck(List<FlashcardModel> cards) {
     if (cards.length <= 1) return;
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
     setState(() {
       cards.shuffle(Random());
       _localCards = List.from(cards);
@@ -203,7 +293,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('🎲 کارتەکان تێکەڵکرانەوە!'),
+        content: Text(
+          _l(
+            langProvider,
+            en: '🎲 Cards shuffled!',
+            ar: '🎲 تم خلط البطاقات!',
+            ku: '🎲 کارتەکان تێکەڵکرانەوە!',
+          ),
+        ),
         duration: const Duration(seconds: 1),
         backgroundColor: ZankoColors.primary,
       ),
@@ -215,6 +312,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     final backCtrl = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dbService = Provider.of<DatabaseService>(context, listen: false);
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -235,9 +333,17 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    '➕ زیادکردنی فلاشکاردی نوێ',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  Text(
+                    _l(
+                      langProvider,
+                      en: '➕ Add New Flashcard',
+                      ar: '➕ إضافة بطاقة تعليمية جديدة',
+                      ku: '➕ زیادکردنی فلاشکاردی نوێ',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(CupertinoIcons.xmark_circle_fill),
@@ -250,8 +356,18 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                 controller: frontCtrl,
                 maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: 'ڕووی پێشەوە (پرسیار یان دەستەواژە)',
-                  hintText: 'نموونە: چەمکی داتابەیس چییە؟',
+                  labelText: _l(
+                    langProvider,
+                    en: 'Front (Question or term)',
+                    ar: 'الوجه الأمامي (سؤال أو مصطلح)',
+                    ku: 'ڕووی پێشەوە (پرسیار یان دەستەواژە)',
+                  ),
+                  hintText: _l(
+                    langProvider,
+                    en: 'e.g. What is a database?',
+                    ar: 'مثال: ما هو مفهوم قاعدة البيانات؟',
+                    ku: 'نموونە: چەمکی داتابەیس چییە؟',
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -262,8 +378,18 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                 controller: backCtrl,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  labelText: 'ڕووی دواوە (وەڵام یان شیکار)',
-                  hintText: 'نموونە: بریتییە لە کۆمەڵە زانیارییەکی ڕێکخراو...',
+                  labelText: _l(
+                    langProvider,
+                    en: 'Back (Answer or explanation)',
+                    ar: 'الوجه الخلفي (إجابة أو شرح)',
+                    ku: 'ڕووی دواوە (وەڵام یان شیکار)',
+                  ),
+                  hintText: _l(
+                    langProvider,
+                    en: 'e.g. An organized collection of structured data...',
+                    ar: 'مثال: هي مجموعة منظمة من البيانات...',
+                    ku: 'نموونە: بریتییە لە کۆمەڵە زانیارییەکی ڕێکخراو...',
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -284,12 +410,17 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                   final b = backCtrl.text.trim();
                   if (f.isEmpty || b.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          'تکایە هەردوو ڕووی فلاشکاردەکە بنووسە (پرسیار و وەڵام)',
+                          _l(
+                            langProvider,
+                            en: 'Please fill in both sides of the flashcard (front and back)',
+                            ar: 'يرجى ملء وجهي البطاقة (السؤال والإجابة)',
+                            ku: 'تکایە هەردوو ڕووی فلاشکاردەکە بنووسە (پرسیار و وەڵام)',
+                          ),
                         ),
                         backgroundColor: Colors.orange,
-                        duration: Duration(seconds: 2),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                     return;
@@ -321,19 +452,24 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          '✅ فلاشکاردەکە بە سەرکەوتوویی پاشەکەوت کرا!',
+                          _l(
+                            langProvider,
+                            en: '✅ Flashcard saved successfully!',
+                            ar: '✅ تم حفظ البطاقة التعليمية بنجاح!',
+                            ku: '✅ فلاشکاردەکە بە سەرکەوتوویی پاشەکەوت کرا!',
+                          ),
                         ),
-                        backgroundColor: Color(0xFF10B981),
-                        duration: Duration(seconds: 2),
+                        backgroundColor: const Color(0xFF10B981),
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   }
                 },
-                child: const Text(
-                  'پاشەکەوتکردن',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                child: Text(
+                  _l(langProvider, en: 'Save', ar: 'حفظ', ku: 'پاشەکەوتکردن'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
               const SizedBox(height: 10),
@@ -353,6 +489,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
     final dbCards = dbService.flashcards;
     final cards = _localCards.isNotEmpty ? _localCards : dbCards;
+    final quickTopics = _quickTopics(langProvider);
 
     return Directionality(
       textDirection: langProvider.textDirection,
@@ -378,7 +515,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                 CupertinoIcons.plus_circle_fill,
                 color: ZankoColors.primary,
               ),
-              tooltip: 'زیادکردنی فلاشکارد',
+              tooltip: _l(
+                langProvider,
+                en: 'Add Flashcard',
+                ar: 'إضافة بطاقة',
+                ku: 'زیادکردنی فلاشکارد',
+              ),
               onPressed: () => _showAddCardModal(context),
             ),
             IconButton(
@@ -433,10 +575,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                   height: 38,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _quickTopics.length,
+                    itemCount: quickTopics.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
-                      final item = _quickTopics[index];
+                      final item = quickTopics[index];
                       return GestureDetector(
                         onTap: () => _generateCards(item['title']),
                         child: Container(
@@ -514,7 +656,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                               : ZankoColors.textPrimary,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'بابەتێک بنووسە یان دەقێک لێرە دابنێ...',
+                          hintText: _l(
+                            langProvider,
+                            en: 'Enter a topic or paste text here...',
+                            ar: 'اكتب موضوعاً أو الصق نصاً هنا...',
+                            ku: 'بابەتێک بنووسە یان دەقێک لێرە دابنێ...',
+                          ),
                           hintStyle: TextStyle(
                             fontSize: 13,
                             color: isDark
@@ -549,9 +696,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 12),
-                                  const Text(
-                                    'زیرەکی دەستکرد لە حاڵەتی دروستکردنی فلاشکاردایە...',
-                                    style: TextStyle(
+                                  Text(
+                                    _l(
+                                      langProvider,
+                                      en: 'AI is generating flashcards...',
+                                      ar: 'الذكاء الاصطناعي ينشئ البطاقات...',
+                                      ku: 'زیرەکی دەستکرد لە حاڵەتی دروستکردنی فلاشکاردایە...',
+                                    ),
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -562,12 +714,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                           : Container(
                               height: 48,
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFF6C5CE7),
-                                    Color(0xFF8E44AD),
-                                  ],
-                                ),
+                                color: const Color(0xFF6C5CE7),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
@@ -643,9 +790,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                             size: 18,
                             color: Colors.white,
                           ),
-                          label: const Text(
-                            'فلاشکاردێک بە دەستی خۆت بنووسە',
-                            style: TextStyle(
+                          label: Text(
+                            _l(
+                              langProvider,
+                              en: 'Create a flashcard manually',
+                              ar: 'أنشئ بطاقة تعليمية يدوياً',
+                              ku: 'فلاشکاردێک بە دەستی خۆت بنووسە',
+                            ),
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -684,7 +836,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              'کارتی ${_currentIndex + 1} لە ${cards.length}',
+                              _l(
+                                langProvider,
+                                en: 'Card ${_currentIndex + 1} of ${cards.length}',
+                                ar: 'بطاقة ${_currentIndex + 1} من ${cards.length}',
+                                ku: 'کارتی ${_currentIndex + 1} لە ${cards.length}',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -705,17 +862,22 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                                 ).withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     CupertinoIcons.checkmark_seal_fill,
                                     size: 13,
                                     color: Color(0xFF10B981),
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'زانراوە',
-                                    style: TextStyle(
+                                    _l(
+                                      langProvider,
+                                      en: 'Learned',
+                                      ar: 'تم تعلّمها',
+                                      ku: 'زانراوە',
+                                    ),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: Color(0xFF10B981),
@@ -732,7 +894,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                           color: ZankoColors.primary,
                           size: 20,
                         ),
-                        tooltip: 'تێکەڵکردن',
+                        tooltip: _l(
+                          langProvider,
+                          en: 'Shuffle',
+                          ar: 'خلط',
+                          ku: 'تێکەڵکردن',
+                        ),
                         onPressed: () => _shuffleDeck(cards),
                       ),
                     ],
@@ -749,7 +916,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                       front: _buildCardFace(
                         context,
                         content: cards[_currentIndex].front,
-                        title: 'پێشەوە • پرسیار',
+                        title: _l(
+                          langProvider,
+                          en: 'Front • Question',
+                          ar: 'الأمام • السؤال',
+                          ku: 'پێشەوە • پرسیار',
+                        ),
                         badgeIcon: CupertinoIcons.question_circle_fill,
                         gradientColors: isDark
                             ? [
@@ -761,12 +933,22 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                         textColor: isDark
                             ? Colors.white
                             : ZankoColors.textPrimary,
-                        tip: 'کلیک بکە بۆ گۆڕینی لای کارتەکە 🔄',
+                        tip: _l(
+                          langProvider,
+                          en: 'Tap to flip card 🔄',
+                          ar: 'اضغط لقلب البطاقة 🔄',
+                          ku: 'کلیک بکە بۆ گۆڕینی لای کارتەکە 🔄',
+                        ),
                       ),
                       back: _buildCardFace(
                         context,
                         content: cards[_currentIndex].back,
-                        title: 'دواوە • وەڵام و شیکاری',
+                        title: _l(
+                          langProvider,
+                          en: 'Back • Answer & Explanation',
+                          ar: 'الخلف • الإجابة والشرح',
+                          ku: 'دواوە • وەڵام و شیکاری',
+                        ),
                         badgeIcon: CupertinoIcons.lightbulb_fill,
                         gradientColors: isDark
                             ? [const Color(0xFF064E3B), const Color(0xFF047857)]
@@ -778,7 +960,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                         textColor: isDark
                             ? Colors.white
                             : const Color(0xFF064E3B),
-                        tip: 'کلیک بکە بۆ گۆڕینی لای کارتەکە 🔄',
+                        tip: _l(
+                          langProvider,
+                          en: 'Tap to flip card 🔄',
+                          ar: 'اضغط لقلب البطاقة 🔄',
+                          ku: 'کلیک بکە بۆ گۆڕینی لای کارتەکە 🔄',
+                        ),
                       ),
                     ),
                   ),
@@ -861,8 +1048,18 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 _learnedCardIndices.contains(_currentIndex)
-                                    ? 'فێربووم ✅'
-                                    : 'نیشانکردن بە فێربوو',
+                                    ? _l(
+                                        langProvider,
+                                        en: 'Learned ✅',
+                                        ar: 'تعلّمتها ✅',
+                                        ku: 'فێربووم ✅',
+                                      )
+                                    : _l(
+                                        langProvider,
+                                        en: 'Mark as Learned',
+                                        ar: 'تحديد كمُتعلّمة',
+                                        ku: 'نیشانکردن بە فێربوو',
+                                      ),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -938,11 +1135,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       width: double.infinity,
       height: 290,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: gradientColors.first,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: borderColor.withValues(alpha: 0.5),

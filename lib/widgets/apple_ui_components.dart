@@ -170,11 +170,7 @@ class GradientButton extends StatelessWidget {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [ZankoColors.primary, ZankoColors.accent],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
+          color: ZankoColors.primary,
           borderRadius: BorderRadius.circular(borderRadius),
           boxShadow: ZankoShadows.glow,
         ),
@@ -331,9 +327,7 @@ class AppleSearchBar extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [ZankoColors.primary, ZankoColors.accent],
-                  ),
+                  color: ZankoColors.primary,
                   shape: BoxShape.circle,
                   boxShadow: ZankoShadows.glow,
                 ),
@@ -431,9 +425,7 @@ class _RingPainter extends CustomPainter {
 
     final sweepAngle = 2 * 3.141592653589793 * value;
     final activePaint = Paint()
-      ..shader = LinearGradient(
-        colors: [ZankoColors.primary, ZankoColors.accent],
-      ).createShader(Rect.fromCircle(center: center, radius: radius))
+      ..color = ZankoColors.primary
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -552,13 +544,7 @@ class _AIHeroCardState extends State<AIHeroCard> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 10, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF131B2A), const Color(0xFF171B23)]
-              : [const Color(0xFFF0F6FD), const Color(0xFFFFFFFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isDark ? const Color(0xFF131B2A) : const Color(0xFFF0F6FD),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark ? const Color(0xFF262C36) : const Color(0xFFE2EDFB),
@@ -1396,7 +1382,7 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
     const double horizontalInset = 16.0;
 
     return Container(
-      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 20),
+      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 10),
       height: barHeight + barTop,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1416,6 +1402,12 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
             builder: (context, child) {
               final currentPos = _positionAnimation.value;
               final activeX = getTabCenterX(currentPos);
+              final chatProximity =
+                  (1.0 - (currentPos - 2.0).abs()).clamp(0.0, 1.0);
+              final effectiveCircleSize = circleSize - (10.0 * chatProximity);
+              final effectiveCircleCenterY =
+                  circleCenterY + (17.0 * chatProximity);
+              final effectiveScoopDepth = scoopDepth * (1.0 - chatProximity);
 
               // Dynamic Hop Arc & Squash/Stretch Physics
               final t = Curves.easeInOutCubic.transform(_controller.value);
@@ -1443,7 +1435,7 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
                         borderColor: borderColor,
                         barTop: barTop,
                         scoopWidth: scoopWidth,
-                        scoopDepth: scoopDepth,
+                        scoopDepth: effectiveScoopDepth,
                         cornerRadius: 24.0,
                       ),
                     ),
@@ -1541,10 +1533,11 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
 
                   // 3. Gliding Elevated Floating Circle with Hopping Arc & 3D Spring
                   Positioned(
-                    left: activeX - (circleSize / 2.0),
-                    top: (circleCenterY - (circleSize / 2.0)) + hopY,
-                    width: circleSize,
-                    height: circleSize,
+                    left: activeX - (effectiveCircleSize / 2.0),
+                    top: (effectiveCircleCenterY - (effectiveCircleSize / 2.0)) +
+                        (hopY * (1.0 - chatProximity * 0.6)),
+                    width: effectiveCircleSize,
+                    height: effectiveCircleSize,
                     child: Stack(
                       alignment: Alignment.center,
                       clipBehavior: Clip.none,
@@ -1556,8 +1549,8 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
                             child: Opacity(
                               opacity: pulseOpacity * 0.45,
                               child: Container(
-                                width: circleSize,
-                                height: circleSize,
+                                width: effectiveCircleSize,
+                                height: effectiveCircleSize,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
@@ -1580,18 +1573,11 @@ class _GlassBottomNavigationState extends State<GlassBottomNavigation>
                             },
                             behavior: HitTestBehavior.opaque,
                             child: Container(
-                              width: circleSize,
-                              height: circleSize,
+                              width: effectiveCircleSize,
+                              height: effectiveCircleSize,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFF168DFF),
-                                    Color(0xFF0A63D8),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
+                                color: const Color(0xFF0A63D8),
                                 border: Border.all(
                                   color: Colors.white.withValues(
                                     alpha: isDark ? 0.35 : 0.60,

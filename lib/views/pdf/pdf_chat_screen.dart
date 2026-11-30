@@ -37,6 +37,13 @@ class _PdfChatScreenState extends State<PdfChatScreen> {
   bool _isThinking = false;
   bool _isBannerExpanded = true;
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   @override
   void initState() {
     super.initState();
@@ -59,10 +66,15 @@ class _PdfChatScreenState extends State<PdfChatScreen> {
   }
 
   void _initWelcomeMessage() {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     _messages.add({
       'role': 'ai',
-      'text':
-          'سڵاو! من یاریدەدەری زیرەکی ZankoAIـم بۆ فایلی ($_selectedPdf).\n\nمن تەواوی دەق و زانیارییەکانی ئەم فایلەم خوێندووەتەوە. دەتوانیت هەر پرسیارێک دەربارەی وانەکە، یاساکان، کورتکردنەوە یان پێشبینی پرسیاری تاقیکردنەوە بپرسیت!',
+      'text': _l(
+        lang,
+        en: 'Hello! I am the ZankoAI smart assistant for ($_selectedPdf).\n\nI have read the full text and details of this document. You can ask any question about the lecture, formulas, summaries, or predicted exam questions!',
+        ar: 'مرحباً! أنا المساعد الذكي من ZankoAI لملف ($_selectedPdf).\n\nلقد قرأت كامل النص والمعلومات في هذا الملف. يمكنك طرح أي سؤال حول المحاضرة أو القوانين أو الملخصات أو أسئلة الامتحان المتوقعة!',
+        ku: 'سڵاو! من یاریدەدەری زیرەکی ZankoAIـم بۆ فایلی ($_selectedPdf).\n\nمن تەواوی دەق و زانیارییەکانی ئەم فایلەم خوێندووەتەوە. دەتوانیت هەر پرسیارێک دەربارەی وانەکە، یاساکان، کورتکردنەوە یان پێشبینی پرسیاری تاقیکردنەوە بپرسیت!',
+      ),
       'time': _formatCurrentTime(),
     });
   }
@@ -73,6 +85,7 @@ class _PdfChatScreenState extends State<PdfChatScreen> {
   }
 
   Future<void> _pickPdfFile() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       final parsed = await DocumentParserService.pickAndExtractDocument();
       if (parsed != null) {
@@ -83,8 +96,12 @@ class _PdfChatScreenState extends State<PdfChatScreen> {
           _selectedFileContent = parsed.content;
           _messages.add({
             'role': 'system',
-            'text':
-                '📄 فایلی نوێ هەڵبژێردرا: ${parsed.fileName} (${parsed.formattedSize})',
+            'text': _l(
+              lang,
+              en: '📄 New file selected: ${parsed.fileName} (${parsed.formattedSize})',
+              ar: '📄 تم اختيار ملف جديد: ${parsed.fileName} (${parsed.formattedSize})',
+              ku: '📄 فایلی نوێ هەڵبژێردرا: ${parsed.fileName} (${parsed.formattedSize})',
+            ),
             'time': _formatCurrentTime(),
           });
         });
@@ -94,7 +111,14 @@ class _PdfChatScreenState extends State<PdfChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('⚠️ هۆشداری: نه‌توانرا فایلەکە بخوێندرێتەوە: $e'),
+            content: Text(
+              _l(
+                lang,
+                en: '⚠️ Warning: Could not read the file: $e',
+                ar: '⚠️ تحذير: تعذرت قراءة الملف: $e',
+                ku: '⚠️ هۆشداری: نه‌توانرا فایلەکە بخوێندرێتەوە: $e',
+              ),
+            ),
             behavior: SnackBarBehavior.floating,
             backgroundColor: Colors.redAccent,
           ),
@@ -174,6 +198,7 @@ $text
 تکایە بە ووردبینییەوە و بە شێوازێکی زانستی و ڕوون تەنها لەسەر بنەمای ئەم دەقەی سەرەوە بە زمانی کوردی (سۆرانی) وەڵامی تەواو و تێروتەسەل بنووسەوە. ئەگەر یاسا یان خاڵی گرنگ هەیە بە خاڵ ڕیزبکە.
 ''';
 
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
       final response = await ai.askTeacher(fullPrompt, [], isVip: true);
       final isInvalid =
           response.trim().isEmpty ||
@@ -189,7 +214,12 @@ $text
                 ? response
                 : (response.isNotEmpty
                       ? response
-                      : '⚠️ ببورە، نەتوانرا وەڵام لە سێرڤەری AI وەربگیرێت. تکایە دووبارە هەوڵ بدەرەوە.'),
+                      : _l(
+                          lang,
+                          en: '⚠️ Sorry, could not get a response from the AI server. Please try again.',
+                          ar: '⚠️ عذراً، تعذر الحصول على رد من خادم الذكاء الاصطناعي. يرجى المحاولة مرة أخرى.',
+                          ku: '⚠️ ببورە، نەتوانرا وەڵام لە سێرڤەری AI وەربگیرێت. تکایە دووبارە هەوڵ بدەرەوە.',
+                        )),
             'time': _formatCurrentTime(),
           });
           _isThinking = false;
@@ -198,10 +228,16 @@ $text
       }
     } catch (e) {
       if (mounted) {
+        final lang = Provider.of<LanguageProvider>(context, listen: false);
         setState(() {
           _messages.add({
             'role': 'ai',
-            'text': '⚠️ هەڵە لە پەیوەندی بە AI: $e',
+            'text': _l(
+              lang,
+              en: '⚠️ AI connection error: $e',
+              ar: '⚠️ خطأ في الاتصال بالذكاء الاصطناعي: $e',
+              ku: '⚠️ هەڵە لە پەیوەندی بە AI: $e',
+            ),
             'time': _formatCurrentTime(),
           });
           _isThinking = false;
@@ -214,119 +250,138 @@ $text
   void _showDocumentTextModal() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final lang = Provider.of<LanguageProvider>(context, listen: false);
-    final content = _selectedFileContent ?? 'ناوەرۆکی فایل بەردەست نییە';
+    final content =
+        _selectedFileContent ??
+        _l(
+          lang,
+          en: 'Document content is not available',
+          ar: 'محتوى الملف غير متوفر',
+          ku: 'ناوەرۆکی فایل بەردەست نییە',
+        );
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.85,
-          decoration: BoxDecoration(
-            color: isDark ? ZankoColors.darkCard : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.grey[300],
-                    borderRadius: BorderRadius.circular(10),
+        return Directionality(
+          textDirection: lang.textDirection,
+          child: Container(
+            height: MediaQuery.of(context).size.height * 0.85,
+            decoration: BoxDecoration(
+              color: isDark ? ZankoColors.darkCard : Colors.white,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedFile02,
+                        color: Color(0xFFFF3B30),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            lang.translate('document_preview'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? Colors.white
+                                  : ZankoColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            _l(
+                              lang,
+                              en: '$_selectedPdf • ${content.length} chars',
+                              ar: '$_selectedPdf • ${content.length} حرف',
+                              ku: '$_selectedPdf • ${content.length} پیت',
+                            ),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: ZankoColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: HugeIcon(
+                        icon: HugeIcons.strokeRoundedCopy01,
+                        size: 20,
+                        color: ZankoColors.primary,
+                      ),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: content));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(lang.translate('response_copied')),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const Divider(height: 24),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const HugeIcon(
-                      icon: HugeIcons.strokeRoundedFile02,
-                      color: Color(0xFFFF3B30),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          lang.translate('document_preview'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: isDark
-                                ? Colors.white
-                                : ZankoColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '$_selectedPdf • ${content.length} پیت',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: ZankoColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedCopy01,
-                      size: 20,
-                      color: ZankoColors.primary,
-                    ),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: content));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(lang.translate('response_copied')),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const Divider(height: 24),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? ZankoColors.darkBackground
-                        : const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    child: SelectableText(
-                      content,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.6,
+                      color: isDark
+                          ? ZankoColors.darkBackground
+                          : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
                         color: isDark
-                            ? Colors.grey[300]
-                            : ZankoColors.textPrimary,
+                            ? Colors.white10
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      child: SelectableText(
+                        content,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.6,
+                          color: isDark
+                              ? Colors.grey[300]
+                              : ZankoColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -374,7 +429,11 @@ $text
     );
   }
 
-  Widget _buildMessageBubble(Map<String, dynamic> message, bool isDark) {
+  Widget _buildMessageBubble(
+    Map<String, dynamic> message,
+    bool isDark,
+    LanguageProvider lang,
+  ) {
     final role = message['role'] as String;
     final text = message['text'] as String;
     final time = message['time'] as String? ?? '';
@@ -417,17 +476,9 @@ $text
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                gradient: isAi
-                    ? null
-                    : LinearGradient(
-                        colors: [
-                          ZankoColors.primary,
-                          ZankoColors.primary.withValues(alpha: 0.85),
-                        ],
-                      ),
                 color: isAi
                     ? (isDark ? ZankoColors.darkCard : Colors.white)
-                    : null,
+                    : ZankoColors.primary,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
@@ -470,7 +521,12 @@ $text
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'ZankoAI Document Assistant',
+                          _l(
+                            lang,
+                            en: 'ZankoAI Document Assistant',
+                            ar: 'مساعد مستندات ZankoAI',
+                            ku: 'یاریدەدەری بەڵگەنامەی ZankoAI',
+                          ),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
@@ -547,7 +603,9 @@ $text
     final lang = Provider.of<LanguageProvider>(context);
     final isRtl = lang.isRtl;
 
-    return Scaffold(
+    return Directionality(
+      textDirection: lang.textDirection,
+      child: Scaffold(
       backgroundColor: isDark
           ? ZankoColors.darkBackground
           : ZankoColors.background,
@@ -628,7 +686,12 @@ $text
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '$_selectedPdfPages Pages • $_selectedFileSize',
+                                      _l(
+                                        lang,
+                                        en: '$_selectedPdfPages Pages • $_selectedFileSize',
+                                        ar: '$_selectedPdfPages صفحة • $_selectedFileSize',
+                                        ku: '$_selectedPdfPages لاپەڕە • $_selectedFileSize',
+                                      ),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: ZankoColors.textSecondary,
@@ -753,22 +816,42 @@ $text
                 children: [
                   _buildSuggestedPromptChip(
                     lang.translate('summarize_doc'),
-                    'تکایە کورتەیەکی پوخت و زانستی لە ناوەڕۆکی ئەم فایلە بە زمانی کوردی بخەرەڕوو.',
+                    _l(
+                      lang,
+                      en: 'Please provide a concise academic summary of this document.',
+                      ar: 'يرجى تقديم ملخص علمي موجز لمحتوى هذا الملف باللغة العربية.',
+                      ku: 'تکایە کورتەیەکی پوخت و زانستی لە ناوەڕۆکی ئەم فایلە بە زمانی کوردی بخەرەڕوو.',
+                    ),
                     CupertinoIcons.doc_text_fill,
                   ),
                   _buildSuggestedPromptChip(
                     lang.translate('key_exam_questions'),
-                    'تکایە ٥ لە گرنگترین پرسیارەکانی تاقیکردنەوە لەم فایلە دەربهێنە لەگەڵ وەڵامەکانیان.',
+                    _l(
+                      lang,
+                      en: 'Please extract 5 of the most important exam questions from this document with their answers.',
+                      ar: 'يرجى استخراج 5 من أهم أسئلة الامتحان من هذا الملف مع إجاباتها.',
+                      ku: 'تکایە ٥ لە گرنگترین پرسیارەکانی تاقیکردنەوە لەم فایلە دەربهێنە لەگەڵ وەڵامەکانیان.',
+                    ),
                     CupertinoIcons.question_circle_fill,
                   ),
                   _buildSuggestedPromptChip(
                     lang.translate('key_formulas'),
-                    'سەرجەم یاسا، هاوکێشە یان پێناسە سەرەکییەکانی ئەم بابەتە بە خاڵ بنووسەوە.',
+                    _l(
+                      lang,
+                      en: 'List all key formulas, equations, or definitions in this document as bullet points.',
+                      ar: 'اذكر جميع القوانين أو المعادلات أو التعريفات الأساسية في هذا الموضوع على شكل نقاط.',
+                      ku: 'سەرجەم یاسا، هاوکێشە یان پێناسە سەرەکییەکانی ئەم بابەتە بە خاڵ بنووسەوە.',
+                    ),
                     CupertinoIcons.function,
                   ),
                   _buildSuggestedPromptChip(
                     lang.translate('quick_quiz_doc'),
-                    'کویزێکی ٥ پرسیاری لەسەر ئەم فایلە بە هەڵبژاردن دروست بکە.',
+                    _l(
+                      lang,
+                      en: 'Create a 5-question multiple-choice quiz based on this document.',
+                      ar: 'أنشئ اختباراً من 5 أسئلة اختيار من متعدد حول هذا الملف.',
+                      ku: 'کویزێکی ٥ پرسیاری لەسەر ئەم فایلە بە هەڵبژاردن دروست بکە.',
+                    ),
                     CupertinoIcons.bolt_fill,
                   ),
                 ],
@@ -786,7 +869,7 @@ $text
                 ),
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
-                  return _buildMessageBubble(_messages[index], isDark);
+                  return _buildMessageBubble(_messages[index], isDark, lang);
                 },
               ),
             ),
@@ -812,14 +895,21 @@ $text
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'ZankoAI سەرقاڵی شیکاریی دەقی پەڕەکانی PDFەکەیە...',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? Colors.grey[400]
-                            : ZankoColors.textSecondary,
+                    Expanded(
+                      child: Text(
+                        _l(
+                          lang,
+                          en: 'ZankoAI is analyzing the PDF document text...',
+                          ar: 'يقوم ZankoAI بتحليل نص صفحات ملف PDF...',
+                          ku: 'ZankoAI سەرقاڵی شیکاریی دەقی پەڕەکانی PDFەکەیە...',
+                        ),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? Colors.grey[400]
+                              : ZankoColors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -910,12 +1000,7 @@ $text
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            ZankoColors.primary,
-                            ZankoColors.primary.withValues(alpha: 0.85),
-                          ],
-                        ),
+                        color: ZankoColors.primary,
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
@@ -941,6 +1026,7 @@ $text
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/ai_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/docx_generator_service.dart';
+import '../../services/language_provider.dart';
 import '../../services/pptx_generator_service.dart';
 import '../../services/report_pdf_generator_service.dart';
 import '../../data/kurdistan_universities_data.dart';
@@ -123,9 +124,55 @@ class _SeminarThesisAssistantScreenState
 
   final ScrollController _scrollController = ScrollController();
 
+  LanguageProvider get _lang =>
+      Provider.of<LanguageProvider>(context, listen: false);
+
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+    String? badini,
+  }) => lang.isEnglish
+      ? en
+      : (lang.isArabic
+            ? ar
+            : (lang.currentLanguage == AppLanguage.kurdishBadini &&
+                      badini != null
+                  ? badini
+                  : ku));
+
   @override
   void initState() {
     super.initState();
+    final appLang = Provider.of<LanguageProvider>(context, listen: false);
+    if (appLang.isEnglish) {
+      _selectedLanguage = SeminarLanguage.english;
+      _universityController.text =
+          KurdistanUniversitiesData.getLocalizedUniversityName(
+            _universityController.text,
+            'en',
+          );
+      _reportDeptController.text =
+          KurdistanUniversitiesData.getLocalizedDepartmentName(
+            _reportDeptController.text,
+            'en',
+          );
+    } else if (appLang.isArabic) {
+      _selectedLanguage = SeminarLanguage.arabic;
+      _universityController.text =
+          KurdistanUniversitiesData.getLocalizedUniversityName(
+            _universityController.text,
+            'ar',
+          );
+      _reportDeptController.text =
+          KurdistanUniversitiesData.getLocalizedDepartmentName(
+            _reportDeptController.text,
+            'ar',
+          );
+    } else if (appLang.currentLanguage == AppLanguage.kurdishBadini) {
+      _selectedLanguage = SeminarLanguage.kurdishBadini;
+    }
     _loadSavedPreferencesAndProfile();
   }
 
@@ -295,15 +342,24 @@ class _SeminarThesisAssistantScreenState
           _universityLogoName = picked.name;
         });
         _showSnackBar(
-          _isEnglish
-              ? '✅ University logo loaded successfully'
-              : (_isBadini
-                    ? '✅ لۆگۆیێ زانکۆیێ ب سەرکەفتیانە هاتە دیاریکرن'
-                    : '✅ لۆگۆی زانکۆ بە سەرکەوتوویی دیاریکرا'),
+          _l(
+            _lang,
+            en: '✅ University logo loaded successfully',
+            ar: '✅ تم تحميل شعار الجامعة بنجاح',
+            ku: '✅ لۆگۆی زانکۆ بە سەرکەوتوویی دیاریکرا',
+            badini: '✅ لۆگۆیێ زانکۆیێ ب سەرکەفتیانە هاتە دیاریکرن',
+          ),
         );
       }
     } catch (e) {
-      _showSnackBar('⚠️ Error picking logo: $e');
+      _showSnackBar(
+        _l(
+          _lang,
+          en: '⚠️ Error picking logo: $e',
+          ar: '⚠️ خطأ في اختيار الشعار: $e',
+          ku: '⚠️ هەڵە لە هەڵبژاردنی لۆگۆ: $e',
+        ),
+      );
     }
   }
 
@@ -319,13 +375,13 @@ class _SeminarThesisAssistantScreenState
     final query = _topicSearchController.text.trim();
     if (query.isEmpty) {
       _showSnackBar(
-        _isEnglish
-            ? 'Please enter your topic or academic field'
-            : (_isArabic
-                  ? 'يرجى كتابة الموضوع أو التخصص العلمي'
-                  : (_isBadini
-                        ? 'تکایە ناڤێ بابەتی یان پشکا زانستی بنڤێسە'
-                        : 'تکایە ناوی بابەت یان بەشی زانستی بنووسە')),
+        _l(
+          _lang,
+          en: 'Please enter your topic or academic field',
+          ar: 'يرجى كتابة الموضوع أو التخصص العلمي',
+          ku: 'تکایە ناوی بابەت یان بەشی زانستی بنووسە',
+          badini: 'تکایە ناڤێ بابەتی یان پشکا زانستی بنڤێسە',
+        ),
       );
       return;
     }
@@ -559,13 +615,14 @@ Format each topic strictly as:
       _activeGeneratedTitle = topicTitle;
       _isLoading = true;
       _researchPhase = 1;
-      _researchStatusText = _isEnglish
-          ? 'Phase 1: Conducting deep literature search & 2024-2026 empirical data retrieval...'
-          : (_isArabic
-                ? 'المرحلة ١: البحث الأكاديمي الشامل واستخراج دراسات وإحصائيات ٢٠٢٤-٢٠٢٦...'
-                : (_isBadini
-                      ? 'قۆناغا ١: لێگەڕیانا هویر و ئەکادیمی یا ژێدەران و داتایێن نوو (٢٠٢٤ - ٢٠٢٦)...'
-                      : 'قۆناغی ١: گەڕانی قووڵی زانستی بەدوای سەرچاوە و ئامارە نوێیەکان (٢٠٢٤ - ٢٠٢٦)...'));
+      _researchStatusText = _l(
+        _lang,
+        en: 'Phase 1: Conducting deep literature search & 2024-2026 empirical data retrieval...',
+        ar: 'المرحلة ١: البحث الأكاديمي الشامل واستخراج دراسات وإحصائيات ٢٠٢٤-٢٠٢٦...',
+        ku: 'قۆناغی ١: گەڕانی قووڵی زانستی بەدوای سەرچاوە و ئامارە نوێیەکان (٢٠٢٤ - ٢٠٢٦)...',
+        badini:
+            'قۆناغا ١: لێگەڕیانا هویر و ئەکادیمی یا ژێدەران و داتایێن نوو (٢٠٢٤ - ٢٠٢٦)...',
+      );
       _generatedResult = null;
       _parsedSlides = [];
       _parsedReport = null;
@@ -678,13 +735,14 @@ INVESTIGATION MANDATE (تەواو تەواو بۆی بگەڕێ بە پێی دا�
       if (mounted) {
         setState(() {
           _researchPhase = 2;
-          _researchStatusText = _isEnglish
-              ? 'Phase 2: Analyzing findings & strictly applying student directives...'
-              : (_isArabic
-                    ? 'المرحلة ٢: تحليل البيانات وتطبيق توجيهات وطلبات الطالب بدقة كاملة...'
-                    : (_isBadini
-                          ? 'قۆناغا ٢: شیکارکرنا ژێدەران و جێبەجێکرنا هەمی داخوازیێن قوتابی...'
-                          : 'قۆناغی ٢: شیکردنەوەی داتا و جێبەجێکردنی تەواوی داواکارییەکانی قوتابی...'));
+          _researchStatusText = _l(
+            _lang,
+            en: 'Phase 2: Analyzing findings & strictly applying student directives...',
+            ar: 'المرحلة ٢: تحليل البيانات وتطبيق توجيهات وطلبات الطالب بدقة كاملة...',
+            ku: 'قۆناغی ٢: شیکردنەوەی داتا و جێبەجێکردنی تەواوی داواکارییەکانی قوتابی...',
+            badini:
+                'قۆناغا ٢: شیکارکرنا ژێدەران و جێبەجێکرنا هەمی داخوازیێن قوتابی...',
+          );
         });
       }
 
@@ -730,13 +788,14 @@ SLIDE STRUCTURE & FORMAT:
       if (mounted) {
         setState(() {
           _researchPhase = 3;
-          _researchStatusText = _isEnglish
-              ? 'Phase 3: Synthesizing 8 slides with 100% unique HD visual themes...'
-              : (_isArabic
-                    ? 'المرحلة ٣: صياغة الشرائح الثمانية وضبط التصاميم والصور الأكاديمية الفريدة...'
-                    : (_isBadini
-                          ? 'قۆناغا ٣: تەمامکرنا ٨ سلایدێن ستاندارد ب وێنەیێن تایبەت بێ دووبارەبوون...'
-                          : 'قۆناغی ٣: تەواوکردنی ٨ سلایدی ستاندارد بە وێنەی ناوازەی HD (بێ دووبارە)...'));
+          _researchStatusText = _l(
+            _lang,
+            en: 'Phase 3: Synthesizing 8 slides with 100% unique HD visual themes...',
+            ar: 'المرحلة ٣: صياغة الشرائح الثمانية وضبط التصاميم والصور الأكاديمية الفريدة...',
+            ku: 'قۆناغی ٣: تەواوکردنی ٨ سلایدی ستاندارد بە وێنەی ناوازەی HD (بێ دووبارە)...',
+            badini:
+                'قۆناغا ٣: تەمامکرنا ٨ سلایدێن ستاندارد ب وێنەیێن تایبەت بێ دووبارەبوون...',
+          );
         });
       }
 
@@ -954,13 +1013,13 @@ SLIDE STRUCTURE & FORMAT:
 
     if (reportTitle.isEmpty) {
       _showSnackBar(
-        _isEnglish
-            ? 'Please enter the report title'
-            : (_isArabic
-                  ? 'يرجى إدخال عنوان التقرير الأكاديمي'
-                  : (_isBadini
-                        ? 'تکایە ناڤێ ڕاپۆرتێ بنڤێسە'
-                        : 'تکایە ناونیشانی سەرەکی ڕاپۆرت بنووسە')),
+        _l(
+          _lang,
+          en: 'Please enter the report title',
+          ar: 'يرجى إدخال عنوان التقرير الأكاديمي',
+          ku: 'تکایە ناونیشانی سەرەکی ڕاپۆرت بنووسە',
+          badini: 'تکایە ناڤێ ڕاپۆرتێ بنڤێسە',
+        ),
       );
       return;
     }
@@ -1230,21 +1289,27 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
     if (exportCount >= 5) {
       if (!mounted) return false;
+      final lang = _lang;
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          title: const Row(
+          title: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('👑', style: TextStyle(fontSize: 24)),
-              SizedBox(width: 8),
+              const Text('👑', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'داگرتنی بێسنووری فایلی ئەکادیمی',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  _l(
+                    lang,
+                    en: 'Unlimited Academic Exports',
+                    ar: 'تحميل غير محدود للملفات الأكاديمية',
+                    ku: 'داگرتنی بێسنووری فایلی ئەکادیمی',
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -1254,7 +1319,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'بەکارهێنەرانی ئاسایی تەنها دەتوانن ١ فایلی $fileType بەخۆڕایی دابگرن.\nلە مەکتەبەکان بۆ هەر فایلێک ١٥,٠٠٠+ د.ع وەردەگرن، بەڵام لە Zanko AI بە تەنها ٥,٠٠٠ د.ع مانگێک هەموو سێمینار و ڕاپۆرتەکانت بە فایلی وۆرد و پاوەرپۆینت دابگرە!',
+                _l(
+                  lang,
+                  en: 'Free users can download only 1 $fileType file for free.\nPrint shops charge 15,000+ IQD per file, while with Zanko AI VIP you get unlimited Word & PowerPoint exports for only 5,000 IQD/month!',
+                  ar: 'يمكن للمستخدمين العاديين تحميل ملف $fileType واحد فقط مجاناً.\nتتقاضى المكاتب أكثر من ١٥,٠٠٠ د.ع لكل ملف، بينما مع Zanko AI VIP يمكنك تحميل جميع السيمينارات والتقارير بصيغة Word و PowerPoint بـ ٥,٠٠٠ د.ع شهرياً فقط!',
+                  ku: 'بەکارهێنەرانی ئاسایی تەنها دەتوانن ١ فایلی $fileType بەخۆڕایی دابگرن.\nلە مەکتەبەکان بۆ هەر فایلێک ١٥,٠٠٠+ د.ع وەردەگرن، بەڵام لە Zanko AI بە تەنها ٥,٠٠٠ د.ع مانگێک هەموو سێمینار و ڕاپۆرتەکانت بە فایلی وۆرد و پاوەرپۆینت دابگرە!',
+                ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, height: 1.5),
               ),
@@ -1274,7 +1344,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'داگرتنی ڕاستەوخۆ بە فۆرماتی Word و PowerPoint ئامادەکراو بۆ پێشکەشکردن!',
+                        _l(
+                          lang,
+                          en: 'Instant presentation-ready Word & PowerPoint downloads!',
+                          ar: 'تحميل مباشر بصيغة Word و PowerPoint جاهز للتقديم!',
+                          ku: 'داگرتنی ڕاستەوخۆ بە فۆرماتی Word و PowerPoint ئامادەکراو بۆ پێشکەشکردن!',
+                        ),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
@@ -1293,9 +1368,9 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 Expanded(
                   child: TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text(
-                      'دواتر',
-                      style: TextStyle(color: Colors.grey),
+                    child: Text(
+                      _l(lang, en: 'Later', ar: 'لاحقاً', ku: 'دواتر'),
+                      style: const TextStyle(color: Colors.grey),
                     ),
                   ),
                 ),
@@ -1318,9 +1393,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'بەرزکردنەوە بۆ VIP 👑',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    child: Text(
+                      _l(
+                        lang,
+                        en: 'Upgrade to VIP 👑',
+                        ar: 'الترقية إلى VIP 👑',
+                        ku: 'بەرزکردنەوە بۆ VIP 👑',
+                      ),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -1340,9 +1420,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
   Future<void> _exportDocx() async {
     if (_parsedReport == null) {
       _showSnackBar(
-        _isEnglish
-            ? 'Please generate the report first'
-            : 'تکایە سەرەتا ڕاپۆرتەکە دروست بکە',
+        _l(
+          _lang,
+          en: 'Please generate the report first',
+          ar: 'يرجى إنشاء التقرير أولاً',
+          ku: 'تکایە سەرەتا ڕاپۆرتەکە دروست بکە',
+        ),
       );
       return;
     }
@@ -1354,12 +1437,22 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     try {
       await DocxGeneratorService.exportAndShareDocx(_parsedReport!);
       _showSnackBar(
-        _isEnglish
-            ? '✅ Word (.docx) document created successfully'
-            : '✅ فایلی وۆرد (.docx) بە سەرکەوتوویی دروستکرا',
+        _l(
+          _lang,
+          en: '✅ Word (.docx) document created successfully',
+          ar: '✅ تم إنشاء ملف Word (.docx) بنجاح',
+          ku: '✅ فایلی وۆرد (.docx) بە سەرکەوتوویی دروستکرا',
+        ),
       );
     } catch (e) {
-      _showSnackBar('⚠️ Error creating Word file: $e');
+      _showSnackBar(
+        _l(
+          _lang,
+          en: '⚠️ Error creating Word file: $e',
+          ar: '⚠️ خطأ في إنشاء ملف Word: $e',
+          ku: '⚠️ هەڵە لە دروستکردنی فایلی وۆرد: $e',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isExportingDocx = false);
     }
@@ -1369,9 +1462,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
   Future<void> _exportPdf() async {
     if (_parsedReport == null) {
       _showSnackBar(
-        _isEnglish
-            ? 'Please generate the report first'
-            : 'تکایە سەرەتا ڕاپۆرتەکە دروست بکە',
+        _l(
+          _lang,
+          en: 'Please generate the report first',
+          ar: 'يرجى إنشاء التقرير أولاً',
+          ku: 'تکایە سەرەتا ڕاپۆرتەکە دروست بکە',
+        ),
       );
       return;
     }
@@ -1383,12 +1479,22 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     try {
       await ReportPdfGeneratorService.exportAndSharePdf(_parsedReport!);
       _showSnackBar(
-        _isEnglish
-            ? '✅ PDF document created and opened successfully'
-            : '✅ فایلی پڕۆفیشناڵی PDF بە سەرکەوتوویی دروستکرا',
+        _l(
+          _lang,
+          en: '✅ PDF document created and opened successfully',
+          ar: '✅ تم إنشاء وفتح ملف PDF بنجاح',
+          ku: '✅ فایلی پڕۆفیشناڵی PDF بە سەرکەوتوویی دروستکرا',
+        ),
       );
     } catch (e) {
-      _showSnackBar('⚠️ Error creating PDF file: $e');
+      _showSnackBar(
+        _l(
+          _lang,
+          en: '⚠️ Error creating PDF file: $e',
+          ar: '⚠️ خطأ في إنشاء ملف PDF: $e',
+          ku: '⚠️ هەڵە لە دروستکردنی فایلی PDF: $e',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isExportingPdf = false);
     }
@@ -1399,9 +1505,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     if (_parsedSlides.isEmpty &&
         (_generatedResult == null || _generatedResult!.isEmpty)) {
       _showSnackBar(
-        _isEnglish
-            ? 'Please generate the seminar with AI first'
-            : 'تکایە سەرەتا سیمینارەکە بە AI دروست بکە',
+        _l(
+          _lang,
+          en: 'Please generate the seminar with AI first',
+          ar: 'يرجى إنشاء السيمينار بالذكاء الاصطناعي أولاً',
+          ku: 'تکایە سەرەتا سیمینارەکە بە AI دروست بکە',
+        ),
       );
       return;
     }
@@ -1444,13 +1553,24 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
       );
 
       _showSnackBar(
-        _isEnglish
-            ? '✅ PowerPoint (.pptx) file created successfully'
-            : '✅ فایلی PowerPoint (.pptx) بە سەرکەوتوویی دروستکرا',
+        _l(
+          _lang,
+          en: '✅ PowerPoint (.pptx) file created successfully',
+          ar: '✅ تم إنشاء ملف PowerPoint (.pptx) بنجاح',
+          ku: '✅ فایلی PowerPoint (.pptx) بە سەرکەوتوویی دروستکرا',
+        ),
       );
     } catch (e, stack) {
       debugPrint('Error exporting PPTX: $e\n$stack');
-      _showSnackBar('⚠️ هەڵە لە دروستکردنی فایلی پاوەرپۆینت: $e');
+      final lang = _lang;
+      _showSnackBar(
+        _l(
+          lang,
+          en: '⚠️ Error creating PowerPoint file: $e',
+          ar: '⚠️ خطأ في إنشاء ملف PowerPoint: $e',
+          ku: '⚠️ هەڵە لە دروستکردنی فایلی پاوەرپۆینت: $e',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isExportingPptx = false);
     }
@@ -1459,8 +1579,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
   void _copyToClipboard() {
     if (_generatedResult != null) {
       Clipboard.setData(ClipboardData(text: _generatedResult!));
+      final lang = _lang;
       _showSnackBar(
-        _isEnglish ? '✅ Text copied to clipboard' : '✅ دەقەکە کۆپی کرا',
+        _l(
+          lang,
+          en: '✅ Text copied to clipboard',
+          ar: '✅ تم نسخ النص إلى الحافظة',
+          ku: '✅ دەقەکە کۆپی کرا',
+        ),
       );
     }
   }
@@ -1484,6 +1610,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
     if (usage >= 2) {
       if (!mounted) return false;
+      final lang = _lang;
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -1491,7 +1618,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '🔒 سنوورداری بەکارهێنەری ئاسایی',
+            _l(
+              lang,
+              en: '🔒 Free Plan Limit',
+              ar: '🔒 حد المستخدم المجاني',
+              ku: '🔒 سنوورداری بەکارهێنەری ئاسایی',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: _currentFontFamily,
@@ -1500,7 +1632,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             ),
           ),
           content: Text(
-            'بەکارهێنەرانی ئاسایی تەنها دەتوانن ٢ سیمینار یان ڕاپۆرت بە AI دروست بکەن.\nبۆ دروستکردنی بێسنوور هەژمارەکەت بەرز بکەرەوە بۆ VIP 👑',
+            _l(
+              lang,
+              en: 'Free users can create up to 2 AI seminars or reports.\nUpgrade your account to VIP for unlimited generation 👑',
+              ar: 'يمكن للمستخدمين العاديين إنشاء سيمينارين أو تقريرين فقط بالذكاء الاصطناعي.\nقم بترقية حسابك إلى VIP للإنشاء غير المحدود 👑',
+              ku: 'بەکارهێنەرانی ئاسایی تەنها دەتوانن ٢ سیمینار یان ڕاپۆرت بە AI دروست بکەن.\nبۆ دروستکردنی بێسنوور هەژمارەکەت بەرز بکەرەوە بۆ VIP 👑',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: _currentFontFamily,
@@ -1526,7 +1663,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   size: 18,
                 ),
                 label: Text(
-                  'بەرزکردنەوە بۆ VIP 👑',
+                  _l(
+                    lang,
+                    en: 'Upgrade to VIP 👑',
+                    ar: 'الترقية إلى VIP 👑',
+                    ku: 'بەرزکردنەوە بۆ VIP 👑',
+                  ),
                   style: TextStyle(
                     fontFamily: _currentFontFamily,
                     color: Colors.white,
@@ -1576,7 +1718,8 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final isLtr = _isEnglish;
+    final lang = Provider.of<LanguageProvider>(context);
+    final isLtr = lang.isEnglish;
     final themeColor = _selectedMode == AssistantMode.seminar
         ? const Color(0xFF7D2AE8)
         : const Color(0xFFF97316);
@@ -1609,20 +1752,20 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
               const SizedBox(width: 8),
               Text(
                 _selectedMode == AssistantMode.seminar
-                    ? (_isEnglish
-                          ? 'Academic Seminar (8 Slides)'
-                          : (_isBadini
-                                ? 'سیمینارا ئەکادیمی (٨ سلاید)'
-                                : (_isArabic
-                                      ? 'السيمينار الأكاديمي (٨ شرائح)'
-                                      : 'سیمیناری ئەکادیمی (٨ سلاید)')))
-                    : (_isEnglish
-                          ? 'Academic Report (Word & PDF)'
-                          : (_isBadini
-                                ? 'ڕاپۆرتا ئەکادیمی (Word و PDF)'
-                                : (_isArabic
-                                      ? 'التقرير الأكاديمي (Word و PDF)'
-                                      : 'ڕاپۆرتی ئەکادیمی (Word و PDF)'))),
+                    ? _l(
+                        lang,
+                        en: 'Academic Seminar (8 Slides)',
+                        ar: 'السيمينار الأكاديمي (٨ شرائح)',
+                        ku: 'سیمیناری ئەکادیمی (٨ سلاید)',
+                        badini: 'سیمینارا ئەکادیمی (٨ سلاید)',
+                      )
+                    : _l(
+                        lang,
+                        en: 'Academic Report (Word & PDF)',
+                        ar: 'التقرير الأكاديمي (Word و PDF)',
+                        ku: 'ڕاپۆرتی ئەکادیمی (Word و PDF)',
+                        badini: 'ڕاپۆرتا ئەکادیمی (Word و PDF)',
+                      ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontSize: 15,
@@ -1713,6 +1856,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── 1. Two-Mode Switcher (سیمینار ، ڕاپۆرت) ─────────────────────────────
   Widget _buildTwoModeHeader(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -1726,13 +1870,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
           _buildModeButton(
             mode: AssistantMode.seminar,
             icon: CupertinoIcons.tv_fill,
-            label: _isEnglish
-                ? '📊 Seminar (PowerPoint 8 Slides)'
-                : (_isBadini
-                      ? '📊 سیمینار (٨ سلایدێن پاوەرپۆینت)'
-                      : (_isArabic
-                            ? '📊 سيمينار (بوربوينت ٨ شرائح)'
-                            : '📊 سیمینار (٨ سلایدی پاوەرپۆینت)')),
+            label: _l(
+              lang,
+              en: '📊 Seminar (PowerPoint 8 Slides)',
+              ar: '📊 سيمينار (بوربوينت ٨ شرائح)',
+              ku: '📊 سیمینار (٨ سلایدی پاوەرپۆینت)',
+              badini: '📊 سیمینار (٨ سلایدێن پاوەرپۆینت)',
+            ),
             activeColor: const Color(0xFF2563EB), // PowerPoint / Academic Blue
             isDark: isDark,
           ),
@@ -1741,13 +1885,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
           _buildModeButton(
             mode: AssistantMode.report,
             icon: CupertinoIcons.doc_text_fill,
-            label: _isEnglish
-                ? '📑 Report (Word & PDF)'
-                : (_isBadini
-                      ? '📑 ڕاپۆرت (Word و PDF)'
-                      : (_isArabic
-                            ? '📑 تقرير (Word و PDF)'
-                            : '📑 ڕاپۆرت (Word و PDF)')),
+            label: _l(
+              lang,
+              en: '📑 Report (Word & PDF)',
+              ar: '📑 تقرير (Word و PDF)',
+              ku: '📑 ڕاپۆرت (Word و PDF)',
+              badini: '📑 ڕاپۆرت (Word و PDF)',
+            ),
             activeColor: const Color(0xFFF97316), // Academic Orange
             isDark: isDark,
           ),
@@ -1828,6 +1972,30 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── 2. Language Selector List (وەکو لیستێک) ───────────────────────────────
   Widget _buildLanguageListSelector(bool isDark) {
+    final appLang = Provider.of<LanguageProvider>(context);
+    String seminarLangLabel(SeminarLanguage lang) {
+      switch (lang) {
+        case SeminarLanguage.kurdishSorani:
+          return _l(
+            appLang,
+            en: 'Kurdish (Sorani)',
+            ar: 'كوردية (سوراني)',
+            ku: 'کوردی (سۆرانی)',
+          );
+        case SeminarLanguage.kurdishBadini:
+          return _l(
+            appLang,
+            en: 'Kurdish (Badini)',
+            ar: 'كوردية (باديني)',
+            ku: 'کوردی (بادینی)',
+          );
+        case SeminarLanguage.english:
+          return _l(appLang, en: 'English', ar: 'الإنجليزية', ku: 'English');
+        case SeminarLanguage.arabic:
+          return _l(appLang, en: 'Arabic', ar: 'العربية', ku: 'العربية');
+      }
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -1844,13 +2012,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
               Icon(CupertinoIcons.globe, color: ZankoColors.accent, size: 18),
               const SizedBox(width: 8),
               Text(
-                _isEnglish
-                    ? 'Select Language:'
-                    : (_isArabic
-                          ? 'لغة المحتوى:'
-                          : (_isBadini
-                                ? 'زمانێ بابەت و داڕشتنێ:'
-                                : 'زمانی بابەت و داڕشتن:')),
+                _l(
+                  appLang,
+                  en: 'Select Language:',
+                  ar: 'لغة المحتوى:',
+                  ku: 'زمانی بابەت و داڕشتن:',
+                  badini: 'زمانێ بابەت و داڕشتنێ:',
+                ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontSize: 13,
@@ -1907,12 +2075,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                         Text(lang.flag, style: const TextStyle(fontSize: 14)),
                         const SizedBox(height: 3),
                         Text(
-                          lang.label,
+                          seminarLangLabel(lang),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontFamily: lang == SeminarLanguage.english
+                            fontFamily: appLang.isEnglish
                                 ? null
-                                : 'DroidKufi',
+                                : (lang == SeminarLanguage.english
+                                      ? null
+                                      : 'DroidKufi'),
                             fontSize: 10.5,
                             fontWeight: isSel
                                 ? FontWeight.bold
@@ -1940,6 +2110,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── VIP Banner ────────────────────────────────────────────────────────────
   Widget _buildVipBanner(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     return GestureDetector(
       onTap: () => showModalBottomSheet(
         context: context,
@@ -1951,15 +2122,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFF0F172A),
-              ZankoColors.darkCardSecondary,
-              const Color(0xFF064E3B).withValues(alpha: 0.4),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: const Color(0xFF0F172A),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: ZankoColors.primary.withValues(alpha: 0.45),
@@ -1991,7 +2154,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'داگرتنی بێسنووری Word و PowerPoint (VIP)',
+                    _l(
+                      lang,
+                      en: 'Unlimited Word & PowerPoint Exports (VIP)',
+                      ar: 'تحميل غير محدود لملفات Word و PowerPoint (VIP)',
+                      ku: 'داگرتنی بێسنووری Word و PowerPoint (VIP)',
+                    ),
                     style: TextStyle(
                       color: ZankoColors.primary,
                       fontWeight: FontWeight.bold,
@@ -1999,9 +2167,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
-                    'بە ٥,٠٠٠ د.ع هەموو سێمینار و ڕاپۆرتەکانت لەبری مەکتەبە لێرە دابگرە!',
-                    style: TextStyle(color: Colors.white70, fontSize: 10.5),
+                  Text(
+                    _l(
+                      lang,
+                      en: 'For 5,000 IQD, download all your seminars and reports directly here!',
+                      ar: 'بـ ٥,٠٠٠ د.ع حمّل جميع السيمينارات والتقارير مباشرة من هنا!',
+                      ku: 'بە ٥,٠٠٠ د.ع هەموو سێمینار و ڕاپۆرتەکانت لەبری مەکتەبە لێرە دابگرە!',
+                    ),
+                    style: const TextStyle(color: Colors.white70, fontSize: 10.5),
                   ),
                 ],
               ),
@@ -2029,6 +2202,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── 3. Topic Discovery Card (Input & Suggest Topics) ──────────────────────
   Widget _buildTopicDiscoveryCard(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     final isSeminar = _selectedMode == AssistantMode.seminar;
     final themeColor = isSeminar
         ? const Color(0xFF7D2AE8)
@@ -2070,21 +2244,21 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isEnglish
-                          ? (isSeminar
-                                ? 'Step 1: Enter Topic / Academic Field'
-                                : 'Step 1: Enter Report Topic / Field')
-                          : (_isArabic
-                                ? (isSeminar
-                                      ? 'الخطوة الأولى: موضوع أو تخصص السيمينار'
-                                      : 'الخطوة الأولى: موضوع أو تخصص التقرير')
-                                : (_isBadini
-                                      ? (isSeminar
-                                            ? 'هەنگاڤا ئێکێ: ناڤێ بابەت یان پشکا زانستی'
-                                            : 'هەنگاڤا ئێکێ: ناڤێ بابەتێ ڕاپۆرتێ')
-                                      : (isSeminar
-                                            ? 'هەنگاوی یەکەم: ناونیشانی بابەت یان بەشی زانستی'
-                                            : 'هەنگاوی یەکەم: ناونیشانی بابەت یان بواری ڕاپۆرت'))),
+                      isSeminar
+                          ? _l(
+                              lang,
+                              en: 'Step 1: Enter Topic / Academic Field',
+                              ar: 'الخطوة الأولى: موضوع أو تخصص السيمينار',
+                              ku: 'هەنگاوی یەکەم: ناونیشانی بابەت یان بەشی زانستی',
+                              badini: 'هەنگاڤا ئێکێ: ناڤێ بابەت یان پشکا زانستی',
+                            )
+                          : _l(
+                              lang,
+                              en: 'Step 1: Enter Report Topic / Field',
+                              ar: 'الخطوة الأولى: موضوع أو تخصص التقرير',
+                              ku: 'هەنگاوی یەکەم: ناونیشانی بابەت یان بواری ڕاپۆرت',
+                              badini: 'هەنگاڤا ئێکێ: ناڤێ بابەتێ ڕاپۆرتێ',
+                            ),
                       style: TextStyle(
                         fontFamily: _currentFontFamily,
                         fontSize: 14.5,
@@ -2092,13 +2266,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       ),
                     ),
                     Text(
-                      _isEnglish
-                          ? 'AI will suggest related topics tailored to your input'
-                          : (_isArabic
-                                ? 'سيقترح الذكاء الاصطناعي موضوعات مرتبطة ومتميزة'
-                                : (_isBadini
-                                      ? 'ژیرییا دەستکرد چەندین بابەتێن گرێدای پێشنیار دکەت'
-                                      : 'AI چەند بابەتێکی پەیوەندیدار بەو بوارەت پێ دەدات تا هەڵیبژێریت')),
+                      _l(
+                        lang,
+                        en: 'AI will suggest related topics tailored to your input',
+                        ar: 'سيقترح الذكاء الاصطناعي موضوعات مرتبطة ومتميزة',
+                        ku: 'AI چەند بابەتێکی پەیوەندیدار بەو بوارەت پێ دەدات تا هەڵیبژێریت',
+                        badini:
+                            'ژیرییا دەستکرد چەندین بابەتێن گرێدای پێشنیار دکەت',
+                      ),
                       style: const TextStyle(fontSize: 11, color: Colors.grey),
                     ),
                   ],
@@ -2115,13 +2290,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             onSubmitted: (_) => _suggestRelatedTopics(),
             style: TextStyle(fontFamily: _currentFontFamily),
             decoration: InputDecoration(
-              hintText: _isEnglish
-                  ? 'e.g. Artificial Intelligence, Medicine, Cyber Law, Accounting...'
-                  : (_isArabic
-                        ? 'مثال: الذكاء الاصطناعي، الطب البشري، القانون السيبراني، المحاسبة...'
-                        : (_isBadini
-                              ? 'نموونە: ژیرییا دەستکرد، پزیشکی، یاسا، ژمێریاری، ئەندازیاری...'
-                              : 'نموونە: ژیریی دەستکرد، پزیشکی، یاسا، ژمێریاری، ئەندازیاری...')),
+              hintText: _l(
+                lang,
+                en: 'e.g. Artificial Intelligence, Medicine, Cyber Law, Accounting...',
+                ar: 'مثال: الذكاء الاصطناعي، الطب البشري، القانون السيبراني، المحاسبة...',
+                ku: 'نموونە: ژیریی دەستکرد، پزیشکی، یاسا، ژمێریاری، ئەندازیاری...',
+                badini:
+                    'نموونە: ژیرییا دەستکرد، پزیشکی، یاسا، ژمێریاری، ئەندازیاری...',
+              ),
               hintStyle: TextStyle(
                 fontFamily: _currentFontFamily,
                 fontSize: 13,
@@ -2146,21 +2322,23 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             maxLines: 2,
             style: TextStyle(fontFamily: _currentFontFamily, fontSize: 13),
             decoration: InputDecoration(
-              hintText: _isEnglish
-                  ? (isSeminar
-                        ? 'Optional: Student focus or instructor requirements...'
-                        : 'Optional: Specific sub-topics or instructor requirements for report...')
-                  : (_isArabic
-                        ? (isSeminar
-                              ? 'اختياري: ملاحظات أو متطلبات خاصة من الأستاذ للسيمينار...'
-                              : 'اختياري: محاور أو متطلبات خاصة للتقرير الأكاديمي...')
-                        : (_isBadini
-                              ? (isSeminar
-                                    ? 'ئارەزوومەندانە: داواکاری یان تێبینییا تایبەت بۆ سێمینارێ...'
-                                    : 'ئارەزوومەندانە: داواکاری یان تێبینییا تایبەت بۆ ڕاپۆرتێ...')
-                              : (isSeminar
-                                    ? 'ئارەزوومەندانە: داواکاری یان تێبینی تایبەت بۆ سێمینارەکە...'
-                                    : 'ئارەزوومەندانە: داواکاری یان تێبینی تایبەت بۆ ڕاپۆرتەکە...'))),
+              hintText: isSeminar
+                  ? _l(
+                      lang,
+                      en: 'Optional: Student focus or instructor requirements...',
+                      ar: 'اختياري: ملاحظات أو متطلبات خاصة من الأستاذ للسيمينار...',
+                      ku: 'ئارەزوومەندانە: داواکاری یان تێبینی تایبەت بۆ سێمینارەکە...',
+                      badini:
+                          'ئارەزوومەندانە: داواکاری یان تێبینییا تایبەت بۆ سێمینارێ...',
+                    )
+                  : _l(
+                      lang,
+                      en: 'Optional: Specific sub-topics or instructor requirements for report...',
+                      ar: 'اختياري: محاور أو متطلبات خاصة للتقرير الأكاديمي...',
+                      ku: 'ئارەزوومەندانە: داواکاری یان تێبینی تایبەت بۆ ڕاپۆرتەکە...',
+                      badini:
+                          'ئارەزوومەندانە: داواکاری یان تێبینییا تایبەت بۆ ڕاپۆرتێ...',
+                    ),
               hintStyle: TextStyle(
                 fontFamily: _currentFontFamily,
                 fontSize: 12,
@@ -2207,20 +2385,22 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   Expanded(
                     child: Text(
                       isSeminar
-                          ? (_isEnglish
-                                ? 'Slide 1 Cover & Author Details (Student, Supervisor, University)'
-                                : (_isArabic
-                                      ? 'بيانات غلاف الشريحة الأولى (الطالب، المشرف، الجامعة)'
-                                      : (_isBadini
-                                            ? 'زانیاریێن بەرگێ سلایدا ١ (ناڤێ قوتابی، سەرپەرشتیار، زانکۆ)'
-                                            : 'زانیارییەکانی بەرگی سلایدی ١ (ناوی قوتابی، مامۆستا، زانکۆ)')))
-                          : (_isEnglish
-                                ? 'Report Cover & Author Details (Student, Supervisor, University)'
-                                : (_isArabic
-                                      ? 'بيانات غلاف التقرير (الطالب، المشرف، الجامعة والشعار)'
-                                      : (_isBadini
-                                            ? 'زانیاریێن بەرگی (ناڤێ قوتابی، سەرپەرشتیار، زانکۆ و لۆگۆ)'
-                                            : 'ڕێکخستنی زانیارییەکانی بەرگ (ناوی قوتابی، مامۆستا، زانکۆ و لۆگۆ)'))),
+                          ? _l(
+                              lang,
+                              en: 'Slide 1 Cover & Author Details (Student, Supervisor, University)',
+                              ar: 'بيانات غلاف الشريحة الأولى (الطالب، المشرف، الجامعة)',
+                              ku: 'زانیارییەکانی بەرگی سلایدی ١ (ناوی قوتابی، مامۆستا، زانکۆ)',
+                              badini:
+                                  'زانیاریێن بەرگێ سلایدا ١ (ناڤێ قوتابی، سەرپەرشتیار، زانکۆ)',
+                            )
+                          : _l(
+                              lang,
+                              en: 'Report Cover & Author Details (Student, Supervisor, University)',
+                              ar: 'بيانات غلاف التقرير (الطالب، المشرف، الجامعة والشعار)',
+                              ku: 'ڕێکخستنی زانیارییەکانی بەرگ (ناوی قوتابی، مامۆستا، زانکۆ و لۆگۆ)',
+                              badini:
+                                  'زانیاریێن بەرگی (ناڤێ قوتابی، سەرپەرشتیار، زانکۆ و لۆگۆ)',
+                            ),
                       style: TextStyle(
                         fontFamily: _currentFontFamily,
                         fontSize: 12,
@@ -2266,20 +2446,20 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
               label: Text(
                 _isLoading
-                    ? (_isEnglish
-                          ? 'Analyzing and discovering topics...'
-                          : (_isArabic
-                                ? 'جاري تحليل واقتراح الموضوعات...'
-                                : (_isBadini
-                                      ? 'لێگەڕیانا بابەتێن گرێدای...'
-                                      : 'دۆزینەوەی بابەتە پەیوەندیدارەکان...')))
-                    : (_isEnglish
-                          ? 'Suggest Related Topics 💡'
-                          : (_isArabic
-                                ? 'اقتراح الموضوعات المرتبطة 💡'
-                                : (_isBadini
-                                      ? 'پێشنیارکرنا بابەتێن پەیوەندیدار 💡'
-                                      : 'پێشنیارکردنی بابەتە پەیوەندیدارەکان 💡'))),
+                    ? _l(
+                        lang,
+                        en: 'Analyzing and discovering topics...',
+                        ar: 'جاري تحليل واقتراح الموضوعات...',
+                        ku: 'دۆزینەوەی بابەتە پەیوەندیدارەکان...',
+                        badini: 'لێگەڕیانا بابەتێن گرێدای...',
+                      )
+                    : _l(
+                        lang,
+                        en: 'Suggest Related Topics 💡',
+                        ar: 'اقتراح الموضوعات المرتبطة 💡',
+                        ku: 'پێشنیارکردنی بابەتە پەیوەندیدارەکان 💡',
+                        badini: 'پێشنیارکرنا بابەتێن پەیوەندیدار 💡',
+                      ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontWeight: FontWeight.bold,
@@ -2307,11 +2487,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       final q = _topicSearchController.text.trim();
                       if (q.isEmpty) {
                         _showSnackBar(
-                          _isEnglish
-                              ? 'Please enter a topic title first'
-                              : (_isArabic
-                                    ? 'يرجى إدخال عنوان الموضوع أولاً'
-                                    : 'تکایە سەرەتا ناونیشانی بابەت بنووسە'),
+                          _l(
+                            _lang,
+                            en: 'Please enter a topic title first',
+                            ar: 'يرجى إدخال عنوان الموضوع أولاً',
+                            ku: 'تکایە سەرەتا ناونیشانی بابەت بنووسە',
+                          ),
                         );
                         return;
                       }
@@ -2323,13 +2504,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 color: themeColor,
               ),
               label: Text(
-                _isEnglish
-                    ? 'Or generate directly with this exact title ⚡'
-                    : (_isArabic
-                          ? 'أو أنشئ مباشرة بهذا العنوان ⚡'
-                          : (_isBadini
-                                ? 'یان ڕاستەوخۆ ب ڤێ ناڤونیشانێ چێکە ⚡'
-                                : 'یان ڕاستەوخۆ بەم ناونیشانە دروستی بکە ⚡')),
+                _l(
+                  lang,
+                  en: 'Or generate directly with this exact title ⚡',
+                  ar: 'أو أنشئ مباشرة بهذا العنوان ⚡',
+                  ku: 'یان ڕاستەوخۆ بەم ناونیشانە دروستی بکە ⚡',
+                  badini: 'یان ڕاستەوخۆ ب ڤێ ناڤونیشانێ چێکە ⚡',
+                ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontSize: 11.5,
@@ -2346,18 +2527,19 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── Report Details Sub-form ───────────────────────────────────────────────
   Widget _buildReportDetailsSection(bool isDark, Color themeColor) {
+    final lang = Provider.of<LanguageProvider>(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Student Name
         Text(
-          _isEnglish
-              ? 'Student Name(s) / Team:'
-              : (_isArabic
-                    ? 'اسم الطالب / فريق العمل:'
-                    : (_isBadini
-                          ? 'ناڤێ قوتابی یان تیمێ:'
-                          : 'ناوی قوتابی یان گرووپ:')),
+          _l(
+            lang,
+            en: 'Student Name(s) / Team:',
+            ar: 'اسم الطالب / فريق العمل:',
+            ku: 'ناوی قوتابی یان گرووپ:',
+            badini: 'ناڤێ قوتابی یان تیمێ:',
+          ),
           style: TextStyle(
             fontFamily: _currentFontFamily,
             fontSize: 12,
@@ -2369,11 +2551,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
           controller: _studentNameController,
           style: TextStyle(fontFamily: _currentFontFamily, fontSize: 12.5),
           decoration: InputDecoration(
-            hintText: _isEnglish
-                ? 'e.g. John Doe, Sarah Smith...'
-                : (_isArabic
-                      ? 'مثال: أحمد علي، سارة محمد...'
-                      : 'نموونە: ئاراس علی، سارا محمد...'),
+            hintText: _l(
+              lang,
+              en: 'e.g. John Doe, Sarah Smith...',
+              ar: 'مثال: أحمد علي، سارة محمد...',
+              ku: 'نموونە: ئاراس علی، سارا محمد...',
+            ),
             hintStyle: TextStyle(fontFamily: _currentFontFamily, fontSize: 12),
             prefixIcon: Icon(
               CupertinoIcons.person_2_fill,
@@ -2389,13 +2572,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
         // Supervisor
         Text(
-          _isEnglish
-              ? 'Academic Supervisor:'
-              : (_isArabic
-                    ? 'الأستاذ المشرف:'
-                    : (_isBadini
-                          ? 'ناڤێ مامۆستایێ سەرپەرشتیار:'
-                          : 'ناوی مامۆستای سەرپەرشتیار:')),
+          _l(
+            lang,
+            en: 'Academic Supervisor:',
+            ar: 'الأستاذ المشرف:',
+            ku: 'ناوی مامۆستای سەرپەرشتیار:',
+            badini: 'ناڤێ مامۆستایێ سەرپەرشتیار:',
+          ),
           style: TextStyle(
             fontFamily: _currentFontFamily,
             fontSize: 12,
@@ -2407,11 +2590,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
           controller: _supervisorNameController,
           style: TextStyle(fontFamily: _currentFontFamily, fontSize: 12.5),
           decoration: InputDecoration(
-            hintText: _isEnglish
-                ? 'e.g. Dr. Alan Smith'
-                : (_isArabic
-                      ? 'مثال: أ.د. عمر السامرائي / د. خالد العلي...'
-                      : 'نموونە: د. نەبەز عومەر / پ.ی.د. ئاراس...'),
+            hintText: _l(
+              lang,
+              en: 'e.g. Dr. Alan Smith',
+              ar: 'مثال: أ.د. عمر السامرائي / د. خالد العلي...',
+              ku: 'نموونە: د. نەبەز عومەر / پ.ی.د. ئاراس...',
+            ),
             hintStyle: TextStyle(fontFamily: _currentFontFamily, fontSize: 12),
             prefixIcon: Icon(
               CupertinoIcons.person_badge_plus_fill,
@@ -2436,9 +2620,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _isEnglish
-                            ? 'University:'
-                            : (_isArabic ? 'اسم الجامعة:' : 'ناوی زانکۆ:'),
+                        _l(
+                          lang,
+                          en: 'University:',
+                          ar: 'اسم الجامعة:',
+                          ku: 'ناوی زانکۆ:',
+                        ),
                         style: TextStyle(
                           fontFamily: _currentFontFamily,
                           fontSize: 12,
@@ -2463,9 +2650,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                _isEnglish
-                                    ? 'Pick'
-                                    : (_isArabic ? 'اختر' : 'دیاریکردن'),
+                                _l(
+                                  lang,
+                                  en: 'Pick',
+                                  ar: 'اختر',
+                                  ku: 'دیاریکردن',
+                                ),
                                 style: TextStyle(
                                   fontFamily: _currentFontFamily,
                                   fontSize: 11,
@@ -2488,11 +2678,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       fontSize: 12,
                     ),
                     decoration: InputDecoration(
-                      hintText: _isEnglish
-                          ? 'Erbil Polytechnic...'
-                          : (_isArabic
-                                ? 'جامعة أربيل التقنية...'
-                                : 'زانکۆی سەڵاحەدین...'),
+                      hintText: _l(
+                        lang,
+                        en: 'Erbil Polytechnic...',
+                        ar: 'جامعة أربيل التقنية...',
+                        ku: 'زانکۆی سەڵاحەدین...',
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -2511,9 +2702,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                           size: 18,
                         ),
                         onPressed: _openUniversityPicker,
-                        tooltip: _isEnglish
-                            ? 'Select University'
-                            : (_isArabic ? 'اختر الجامعة' : 'دیاریکردنی زانکۆ'),
+                        tooltip: _l(
+                          lang,
+                          en: 'Select University',
+                          ar: 'اختر الجامعة',
+                          ku: 'دیاریکردنی زانکۆ',
+                        ),
                       ),
                     ),
                   ),
@@ -2529,9 +2723,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _isEnglish
-                            ? 'Department:'
-                            : (_isArabic ? 'الكلية والقسم:' : 'کۆلێژ و بەش:'),
+                        _l(
+                          lang,
+                          en: 'Department:',
+                          ar: 'الكلية والقسم:',
+                          ku: 'کۆلێژ و بەش:',
+                        ),
                         style: TextStyle(
                           fontFamily: _currentFontFamily,
                           fontSize: 12,
@@ -2556,9 +2753,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                _isEnglish
-                                    ? 'Pick'
-                                    : (_isArabic ? 'اختر' : 'دیاریکردن'),
+                                _l(
+                                  lang,
+                                  en: 'Pick',
+                                  ar: 'اختر',
+                                  ku: 'دیاریکردن',
+                                ),
                                 style: TextStyle(
                                   fontFamily: _currentFontFamily,
                                   fontSize: 11,
@@ -2581,11 +2781,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       fontSize: 12,
                     ),
                     decoration: InputDecoration(
-                      hintText: _isEnglish
-                          ? 'College & Department...'
-                          : (_isArabic
-                                ? 'الكلية والقسم...'
-                                : 'کۆلێژی زانست...'),
+                      hintText: _l(
+                        lang,
+                        en: 'College & Department...',
+                        ar: 'الكلية والقسم...',
+                        ku: 'کۆلێژی زانست...',
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -2604,9 +2805,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                           size: 18,
                         ),
                         onPressed: _openDepartmentPicker,
-                        tooltip: _isEnglish
-                            ? 'Select Department'
-                            : (_isArabic ? 'اختر القسم' : 'دیاریکردنی بەش'),
+                        tooltip: _l(
+                          lang,
+                          en: 'Select Department',
+                          ar: 'اختر القسم',
+                          ku: 'دیاریکردنی بەش',
+                        ),
                       ),
                     ),
                   ),
@@ -2619,13 +2823,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
         // Academic Year
         Text(
-          _isEnglish
-              ? 'Academic Year / Session:'
-              : (_isArabic
-                    ? 'العام الدراسي الأكاديمي:'
-                    : (_isBadini
-                          ? 'ساڵا خوێندنێ یا ئەکادیمی:'
-                          : 'ساڵی خوێندنی ئەکادیمی:')),
+          _l(
+            lang,
+            en: 'Academic Year / Session:',
+            ar: 'العام الدراسي الأكاديمي:',
+            ku: 'ساڵی خوێندنی ئەکادیمی:',
+            badini: 'ساڵا خوێندنێ یا ئەکادیمی:',
+          ),
           style: TextStyle(
             fontFamily: _currentFontFamily,
             fontSize: 12,
@@ -2676,7 +2880,15 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _universityLogoName ?? 'Logo',
+                    _universityLogoName == 'Official Academic Logo'
+                        ? _l(
+                            lang,
+                            en: 'Official Academic Logo',
+                            ar: 'الشعار الأكاديمي الرسمي',
+                            ku: 'لۆگۆی فەرمی زانکۆ',
+                          )
+                        : (_universityLogoName ??
+                              _l(lang, en: 'Logo', ar: 'الشعار', ku: 'لۆگۆ')),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -2703,11 +2915,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _isEnglish
-                        ? 'University Logo (Optional)'
-                        : (_isArabic
-                              ? 'شعار الجامعة لغلاف التقرير (اختياري)'
-                              : 'لۆگۆی زانکۆ بۆ سەر بەرگی ڕاپۆرت'),
+                    _l(
+                      lang,
+                      en: 'University Logo (Optional)',
+                      ar: 'شعار الجامعة لغلاف التقرير (اختياري)',
+                      ku: 'لۆگۆی زانکۆ بۆ سەر بەرگی ڕاپۆرت',
+                    ),
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontSize: 12,
@@ -2725,9 +2938,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     side: BorderSide(color: themeColor),
                   ),
                   child: Text(
-                    _isEnglish
-                        ? 'Upload'
-                        : (_isArabic ? 'رفع الشعار' : 'دیاریکردن'),
+                    _l(
+                      lang,
+                      en: 'Upload',
+                      ar: 'رفع الشعار',
+                      ku: 'دیاریکردن',
+                    ),
                     style: TextStyle(fontSize: 11, color: themeColor),
                   ),
                 ),
@@ -2739,11 +2955,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
         // Report Writing Style & Volume
         Text(
-          _isEnglish
-              ? 'Writing Style & Depth:'
-              : (_isArabic
-                    ? 'أسلوب الصياغة ومستوى التفصيل:'
-                    : 'شێوازی نووسین و ئاستی درێژی:'),
+          _l(
+            lang,
+            en: 'Writing Style & Depth:',
+            ar: 'أسلوب الصياغة ومستوى التفصيل:',
+            ku: 'شێوازی نووسین و ئاستی درێژی:',
+          ),
           style: TextStyle(
             fontFamily: _currentFontFamily,
             fontSize: 12,
@@ -2781,11 +2998,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
                   ),
                   child: Text(
-                    _isEnglish
-                        ? '📚 Prose'
-                        : (_isArabic
-                              ? '📚 نثري متعمق'
-                              : '📚 پەڕەگرافی ئەکادیمی'),
+                    _l(
+                      lang,
+                      en: '📚 Prose',
+                      ar: '📚 نثري متعمق',
+                      ku: '📚 پەڕەگرافی ئەکادیمی',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
@@ -2834,9 +3052,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
                   ),
                   child: Text(
-                    _isEnglish
-                        ? '⚖️ Balanced'
-                        : (_isArabic ? '⚖️ متوازن' : '⚖️ هاوسەنگ'),
+                    _l(
+                      lang,
+                      en: '⚖️ Balanced',
+                      ar: '⚖️ متوازن',
+                      ku: '⚖️ هاوسەنگ',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
@@ -2885,9 +3106,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
                   ),
                   child: Text(
-                    _isEnglish
-                        ? '📑 Structured'
-                        : (_isArabic ? '📑 محاور ونقاط' : '📑 خاڵبەندی'),
+                    _l(
+                      lang,
+                      en: '📑 Structured',
+                      ar: '📑 محاور ونقاط',
+                      ku: '📑 خاڵبەندی',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
@@ -2934,7 +3158,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
             ),
             const SizedBox(width: 6),
             _buildLengthChoiceCard(
-              '📖 Standard',
+              _l(lang, en: '📖 Standard', ar: '📖 قياسي', ku: '📖 ستاندارد'),
               ReportLengthLevel.standard,
               themeColor,
               isDark,
@@ -2986,6 +3210,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── 4. Suggested Related Topics Section ───────────────────────────────────
   Widget _buildSuggestedTopicsSection(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     final isSeminar = _selectedMode == AssistantMode.seminar;
     final themeColor = isSeminar
         ? const Color(0xFF7D2AE8)
@@ -3006,13 +3231,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _isEnglish
-                      ? 'Suggested Related Topics (Choose one to create):'
-                      : (_isArabic
-                            ? 'الموضوعات المقترحة (اختر موضوعاً للبدء):'
-                            : (_isBadini
-                                  ? 'بابەتێن پێشنیارکری (ئێکێ هەلبژێرە بۆ چێکرنێ):'
-                                  : 'بابەتە پێشنیارکراوەکان (یەکێکیان هەڵبژێرە بۆ دروستکردن):')),
+                  _l(
+                    lang,
+                    en: 'Suggested Related Topics (Choose one to create):',
+                    ar: 'الموضوعات المقترحة (اختر موضوعاً للبدء):',
+                    ku: 'بابەتە پێشنیارکراوەکان (یەکێکیان هەڵبژێرە بۆ دروستکردن):',
+                    badini: 'بابەتێن پێشنیارکری (ئێکێ هەلبژێرە بۆ چێکرنێ):',
+                  ),
                   style: TextStyle(
                     fontFamily: _currentFontFamily,
                     fontSize: 14.5,
@@ -3041,25 +3266,33 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 children: [
                   Icon(CupertinoIcons.text_quote, color: themeColor, size: 16),
                   const SizedBox(width: 6),
-                  Text(
-                    _isEnglish
-                        ? (isSeminar
-                              ? 'Seminar Custom Focus / Instructor Notes (Optional):'
-                              : 'Report Custom Focus / Instructor Notes (Optional):')
-                        : (_isBadini
-                              ? (isSeminar
-                                    ? 'داواکاری یان تێبینییا تایبەت بۆ سیمینارێ (ئارەزوومەندانە):'
-                                    : 'داواکاری یان تێبینییا تایبەت بۆ ڕاپۆرتێ (ئارەزوومەندانە):')
-                              : (isSeminar
-                                    ? 'داواکاری یان تێبینی تایبەت بۆ سیمینارەکە (ئارەزوومەندانە):'
-                                    : 'داواکاری یان تێبینی تایبەت بۆ ڕاپۆرتەکە (ئارەزوومەندانە):')),
-                    style: TextStyle(
-                      fontFamily: _currentFontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: isDark
-                          ? Colors.grey[300]
-                          : const Color(0xFF1E293B),
+                  Expanded(
+                    child: Text(
+                      isSeminar
+                          ? _l(
+                              lang,
+                              en: 'Seminar Custom Focus / Instructor Notes (Optional):',
+                              ar: 'محاور أو ملاحظات خاصة للسيمينار (اختياري):',
+                              ku: 'داواکاری یان تێبینی تایبەت بۆ سیمینارەکە (ئارەزوومەندانە):',
+                              badini:
+                                  'داواکاری یان تێبینییا تایبەت بۆ سیمینارێ (ئارەزوومەندانە):',
+                            )
+                          : _l(
+                              lang,
+                              en: 'Report Custom Focus / Instructor Notes (Optional):',
+                              ar: 'محاور أو ملاحظات خاصة للتقرير (اختياري):',
+                              ku: 'داواکاری یان تێبینی تایبەت بۆ ڕاپۆرتەکە (ئارەزوومەندانە):',
+                              badini:
+                                  'داواکاری یان تێبینییا تایبەت بۆ ڕاپۆرتێ (ئارەزوومەندانە):',
+                            ),
+                      style: TextStyle(
+                        fontFamily: _currentFontFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? Colors.grey[300]
+                            : const Color(0xFF1E293B),
+                      ),
                     ),
                   ),
                 ],
@@ -3076,17 +3309,23 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   fontSize: 12.5,
                 ),
                 decoration: InputDecoration(
-                  hintText: _isEnglish
-                      ? (isSeminar
-                            ? 'e.g. Include specific metrics, focus on modern applications...'
-                            : 'e.g. Focus on practical case studies, expand technical sections...')
-                      : (_isBadini
-                            ? (isSeminar
-                                  ? 'نموونە: ئامارێن زێدەتر دابنێ، زێدەتر بەحسێ ئەپڵیکەیشنان بکە...'
-                                  : 'نموونە: زێدەتر بەحسێ لایەنێ کرداری و ئاماران بکە...')
-                            : (isSeminar
-                                  ? 'نموونە: ئاماری زیاتر دابنێ، زیاتر تیشک بخەرە سەر تەکنەلۆجیا و کارپێکردن...'
-                                  : 'نموونە: زیاتر تیشک بخەرە سەر لایەنی کرداری، سەرچاوەی نوێ، و شیکاری...')),
+                  hintText: isSeminar
+                      ? _l(
+                          lang,
+                          en: 'e.g. Include specific metrics, focus on modern applications...',
+                          ar: 'مثال: إضافة إحصائيات محددة، التركيز على التطبيقات الحديثة...',
+                          ku: 'نموونە: ئاماری زیاتر دابنێ، زیاتر تیشک بخەرە سەر تەکنەلۆجیا و کارپێکردن...',
+                          badini:
+                              'نموونە: ئامارێن زێدەتر دابنێ، زێدەتر بەحسێ ئەپڵیکەیشنان بکە...',
+                        )
+                      : _l(
+                          lang,
+                          en: 'e.g. Focus on practical case studies, expand technical sections...',
+                          ar: 'مثال: التركيز على دراسات الحالة العملية وتوسيع المحاور التقنية...',
+                          ku: 'نموونە: زیاتر تیشک بخەرە سەر لایەنی کرداری، سەرچاوەی نوێ، و شیکاری...',
+                          badini:
+                              'نموونە: زێدەتر بەحسێ لایەنێ کرداری و ئاماران بکە...',
+                        ),
                   hintStyle: TextStyle(
                     fontFamily: _currentFontFamily,
                     fontSize: 12,
@@ -3117,6 +3356,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     bool isDark,
     Color themeColor,
   ) {
+    final lang = Provider.of<LanguageProvider>(context);
     final isSeminar = _selectedMode == AssistantMode.seminar;
 
     return Container(
@@ -3147,11 +3387,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  _isEnglish
-                      ? 'Topic ${topic.index}'
-                      : (_isBadini
-                            ? 'بابەتێ ${topic.index}'
-                            : 'بابەتی ${topic.index}'),
+                  _l(
+                    lang,
+                    en: 'Topic ${topic.index}',
+                    ar: 'الموضوع ${topic.index}',
+                    ku: 'بابەتی ${topic.index}',
+                    badini: 'بابەتێ ${topic.index}',
+                  ),
                   style: TextStyle(
                     fontFamily: _currentFontFamily,
                     color: Colors.white,
@@ -3263,20 +3505,20 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
               ),
               label: Text(
                 isSeminar
-                    ? (_isEnglish
-                          ? 'Generate 8 Slides Seminar 🚀'
-                          : (_isArabic
-                                ? 'إنشاء سيمينار من ٨ شرائح 🚀'
-                                : (_isBadini
-                                      ? 'چێکرنا سیمینارێ (٨ سلاید) 🚀'
-                                      : 'دروستکردنی سیمیناری ٨ سلاید 🚀')))
-                    : (_isEnglish
-                          ? 'Generate Academic Report 📑'
-                          : (_isArabic
-                                ? 'إنشاء التقرير الأكاديمي 📑'
-                                : (_isBadini
-                                      ? 'چێکرنا ڕاپۆرتا ئەکادیمی 📑'
-                                      : 'دروستکردنی ڕاپۆرتی ئەکادیمی 📑'))),
+                    ? _l(
+                        lang,
+                        en: 'Generate 8 Slides Seminar 🚀',
+                        ar: 'إنشاء سيمينار من ٨ شرائح 🚀',
+                        ku: 'دروستکردنی سیمیناری ٨ سلاید 🚀',
+                        badini: 'چێکرنا سیمینارێ (٨ سلاید) 🚀',
+                      )
+                    : _l(
+                        lang,
+                        en: 'Generate Academic Report 📑',
+                        ar: 'إنشاء التقرير الأكاديمي 📑',
+                        ku: 'دروستکردنی ڕاپۆرتی ئەکادیمی 📑',
+                        badini: 'چێکرنا ڕاپۆرتا ئەکادیمی 📑',
+                      ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontWeight: FontWeight.bold,
@@ -3300,6 +3542,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── 5. PowerPoint PPTX 8 Slides Viewer Component ─────────────────────────────
   Widget _buildSlidesViewerCard(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     final currentSlide =
         _parsedSlides.isNotEmpty && _selectedSlideIndex < _parsedSlides.length
         ? _parsedSlides[_selectedSlideIndex]
@@ -3351,9 +3594,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _isEnglish
-                            ? 'PowerPoint Presentation (${_parsedSlides.length} Slides)'
-                            : 'پرێزێنتەیشنی پاوەرپۆینت (${_parsedSlides.length} سلاید)',
+                        _l(
+                          lang,
+                          en: 'PowerPoint Presentation (${_parsedSlides.length} Slides)',
+                          ar: 'عرض بوربوينت (${_parsedSlides.length} شرائح)',
+                          ku: 'پرێزێنتەیشنی پاوەرپۆینت (${_parsedSlides.length} سلاید)',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -3392,7 +3638,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       color: ZankoColors.accent,
                       size: 20,
                     ),
-                    tooltip: 'Copy',
+                    tooltip: _l(lang, en: 'Copy', ar: 'نسخ', ku: 'کۆپیکردن'),
                   ),
                 ],
               ),
@@ -3419,25 +3665,33 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      gradient: isSel
-                          ? const LinearGradient(
-                              colors: [Color(0xFF2563EB), Color(0xFF06B6D4)],
-                            )
-                          : null,
                       color: isSel
-                          ? null
+                          ? const Color(0xFF2563EB)
                           : (isDark ? Colors.white10 : Colors.grey[200]),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
                       child: Text(
                         i == 0
-                            ? (_isEnglish ? '🎓 Cover' : '🎓 بەرگ')
+                            ? _l(
+                                lang,
+                                en: '🎓 Cover',
+                                ar: '🎓 الغلاف',
+                                ku: '🎓 بەرگ',
+                              )
                             : (i == _parsedSlides.length - 1
-                                  ? (_isEnglish ? '✨ Closing' : '✨ کۆتایی')
-                                  : (_isEnglish
-                                        ? 'Slide ${i + 1}'
-                                        : 'سلایدی ${i + 1}')),
+                                  ? _l(
+                                      lang,
+                                      en: '✨ Closing',
+                                      ar: '✨ الخاتمة',
+                                      ku: '✨ کۆتایی',
+                                    )
+                                  : _l(
+                                      lang,
+                                      en: 'Slide ${i + 1}',
+                                      ar: 'شريحة ${i + 1}',
+                                      ku: 'سلایدی ${i + 1}',
+                                    )),
                         style: TextStyle(
                           fontFamily: _currentFontFamily,
                           fontSize: 12,
@@ -3521,12 +3775,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                       Container(
                                         height: 160,
                                         decoration: const BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              Color(0xFF0F172A),
-                                              Color(0xFF1E293B),
-                                            ],
-                                          ),
+                                          color: Color(0xFF0F172A),
                                         ),
                                         child: const Center(
                                           child: Icon(
@@ -3539,16 +3788,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                 ),
                                 Container(
                                   height: 160,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.85),
-                                      ],
-                                    ),
-                                  ),
+                                  color: Colors.black.withValues(alpha: 0.55),
                                 ),
                                 Positioned(
                                   top: 12,
@@ -3563,9 +3803,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
-                                      _isEnglish
-                                          ? 'Slide ${_selectedSlideIndex + 1} of ${_parsedSlides.length} • HD'
-                                          : 'سلایدی ${_selectedSlideIndex + 1} لە ${_parsedSlides.length} • HD',
+                                      _l(
+                                        lang,
+                                        en: 'Slide ${_selectedSlideIndex + 1} of ${_parsedSlides.length} • HD',
+                                        ar: 'شريحة ${_selectedSlideIndex + 1} من ${_parsedSlides.length} • HD',
+                                        ku: 'سلایدی ${_selectedSlideIndex + 1} لە ${_parsedSlides.length} • HD',
+                                      ),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.bold,
@@ -3874,9 +4117,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                         .isNotEmpty) ...[
                                       const SizedBox(height: 14),
                                       Text(
-                                        _isEnglish
-                                            ? '📌 Slide 1 Academic Focus & Overview:'
-                                            : '📌 تەوەر و خاڵە سەرەکییەکانی ناساندن:',
+                                        _l(
+                                          lang,
+                                          en: '📌 Slide 1 Academic Focus & Overview:',
+                                          ar: '📌 المحاور والنقاط الرئيسية للمقدمة:',
+                                          ku: '📌 تەوەر و خاڵە سەرەکییەکانی ناساندن:',
+                                        ),
                                         style: TextStyle(
                                           fontFamily: _currentFontFamily,
                                           fontSize: 12.5,
@@ -3997,9 +4243,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Text(
-                                                _isEnglish
-                                                    ? '🎯 Slide Visual Focus: ${currentSlide.visualPrompt!}'
-                                                    : '🎯 تیشکۆ و وێنەی سەرەکی: ${currentSlide.visualPrompt!}',
+                                                _l(
+                                                  lang,
+                                                  en: '🎯 Slide Visual Focus: ${currentSlide.visualPrompt!}',
+                                                  ar: '🎯 التركيز البصري للشريحة: ${currentSlide.visualPrompt!}',
+                                                  ku: '🎯 تیشکۆ و وێنەی سەرەکی: ${currentSlide.visualPrompt!}',
+                                                ),
                                                 style: TextStyle(
                                                   fontFamily:
                                                       _currentFontFamily,
@@ -4129,21 +4378,9 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                         horizontal: 18,
                                       ),
                                       decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: isDark
-                                              ? [
-                                                  const Color(
-                                                    0xFF1E3A8A,
-                                                  ).withValues(alpha: 0.8),
-                                                  const Color(0xFF0F172A),
-                                                ]
-                                              : [
-                                                  const Color(0xFFEFF6FF),
-                                                  const Color(0xFFDBEAFE),
-                                                ],
-                                        ),
+                                        color: isDark
+                                            ? const Color(0xFF1E3A8A)
+                                            : const Color(0xFFEFF6FF),
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
                                           color: const Color(0xFF2563EB),
@@ -4254,11 +4491,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    _isEnglish
-                                        ? '💡 Presenter Advice & Delivery Tips:'
-                                        : (_isArabic
-                                              ? '💡 نصائح وإرشادات للمتحدث أثناء العرض:'
-                                              : '💡 ئامۆژگاری و ڕێنمایی بۆ پێشکەشکار:'),
+                                    _l(
+                                      lang,
+                                      en: '💡 Presenter Advice & Delivery Tips:',
+                                      ar: '💡 نصائح وإرشادات للمتحدث أثناء العرض:',
+                                      ku: '💡 ئامۆژگاری و ڕێنمایی بۆ پێشکەشکار:',
+                                    ),
                                     style: TextStyle(
                                       fontFamily: _currentFontFamily,
                                       fontSize: 12.5,
@@ -4324,11 +4562,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   ),
                   icon: const Icon(CupertinoIcons.chevron_back, size: 16),
                   label: Text(
-                    _isEnglish
-                        ? 'Previous'
-                        : (_isArabic
-                              ? 'السابق'
-                              : (_isBadini ? 'یا پێشتر' : 'پێشوو')),
+                    _l(
+                      lang,
+                      en: 'Previous',
+                      ar: 'السابق',
+                      ku: 'پێشوو',
+                      badini: 'یا پێشتر',
+                    ),
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontSize: 12,
@@ -4360,13 +4600,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        _isEnglish
-                            ? 'Slide ${_selectedSlideIndex + 1} of ${_parsedSlides.length} • Morph'
-                            : (_isArabic
-                                  ? 'شريحة ${_selectedSlideIndex + 1} من ${_parsedSlides.length} • انتقال مۆرف'
-                                  : (_isBadini
-                                        ? 'سلایدا ${_selectedSlideIndex + 1} ژ ${_parsedSlides.length} • جوڵەیا مۆرف'
-                                        : 'سلایدی ${_selectedSlideIndex + 1} لە ${_parsedSlides.length} • جوڵەی مۆرف')),
+                        _l(
+                          lang,
+                          en: 'Slide ${_selectedSlideIndex + 1} of ${_parsedSlides.length} • Morph',
+                          ar: 'شريحة ${_selectedSlideIndex + 1} من ${_parsedSlides.length} • انتقال سلس',
+                          ku: 'سلایدی ${_selectedSlideIndex + 1} لە ${_parsedSlides.length} • جوڵەی مۆرف',
+                          badini:
+                              'سلایدا ${_selectedSlideIndex + 1} ژ ${_parsedSlides.length} • جوڵەیا مۆرف',
+                        ),
                         style: TextStyle(
                           fontFamily: _currentFontFamily,
                           fontSize: 11.5,
@@ -4400,11 +4641,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
                   ),
                   icon: Text(
-                    _isEnglish
-                        ? 'Next'
-                        : (_isArabic
-                              ? 'التالي'
-                              : (_isBadini ? 'یا دووڤدا' : 'داهاتوو')),
+                    _l(
+                      lang,
+                      en: 'Next',
+                      ar: 'التالي',
+                      ku: 'داهاتوو',
+                      badini: 'یا دووڤدا',
+                    ),
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontSize: 12,
@@ -4443,19 +4686,23 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       size: 18,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      _isEnglish
-                          ? 'Modify Custom Requirements & Regenerate:'
-                          : (_isBadini
-                                ? 'دەستکارییا داواکاری و چێکرنەڤەیا سیمینارێ:'
-                                : 'دەستکاریکردنی داواکاری و دروستکردنەوەی سیمینار:'),
-                      style: TextStyle(
-                        fontFamily: _currentFontFamily,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? Colors.grey[200]
-                            : const Color(0xFF1E3A8A),
+                    Expanded(
+                      child: Text(
+                        _l(
+                          lang,
+                          en: 'Modify Custom Requirements & Regenerate:',
+                          ar: 'تعديل المتطلبات وإعادة إنشاء السيمينار:',
+                          ku: 'دەستکاریکردنی داواکاری و دروستکردنەوەی سیمینار:',
+                          badini: 'دەستکارییا داواکاری و چێکرنەڤەیا سیمینارێ:',
+                        ),
+                        style: TextStyle(
+                          fontFamily: _currentFontFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? Colors.grey[200]
+                              : const Color(0xFF1E3A8A),
+                        ),
                       ),
                     ),
                   ],
@@ -4470,11 +4717,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     fontSize: 12.5,
                   ),
                   decoration: InputDecoration(
-                    hintText: _isEnglish
-                        ? 'e.g. Focus more on methodology, add specific metrics, instructor notes...'
-                        : (_isBadini
-                              ? 'نموونە: زێدەتر بەحسێ میتۆدۆلۆجی بکە، ئامارێن زێدەتر دابنێ...'
-                              : 'نموونە: زیاتر تیشک بخەرە سەر لایەنی کردارەکی، ئاماری زیاتر دابنێ...'),
+                    hintText: _l(
+                      lang,
+                      en: 'e.g. Focus more on methodology, add specific metrics, instructor notes...',
+                      ar: 'مثال: التركيز أكثر على المنهجية، إضافة إحصائيات محددة، ملاحظات الأستاذ...',
+                      ku: 'نموونە: زیاتر تیشک بخەرە سەر لایەنی کردارەکی، ئاماری زیاتر دابنێ...',
+                      badini:
+                          'نموونە: زێدەتر بەحسێ میتۆدۆلۆجی بکە، ئامارێن زێدەتر دابنێ...',
+                    ),
                     hintStyle: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontSize: 12,
@@ -4515,11 +4765,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                             size: 16,
                           ),
                     label: Text(
-                      _isEnglish
-                          ? 'Regenerate Seminar with this Request ⚡'
-                          : (_isBadini
-                                ? 'نوێکرنەڤە ب پێی ڤێ داواکاریێ ⚡'
-                                : 'نوێکردنەوە بەپێی ئەم داواکارییە ⚡'),
+                      _l(
+                        lang,
+                        en: 'Regenerate Seminar with this Request ⚡',
+                        ar: 'إعادة إنشاء السيمينار وفق هذا الطلب ⚡',
+                        ku: 'نوێکردنەوە بەپێی ئەم داواکارییە ⚡',
+                        badini: 'نوێکرنەڤە ب پێی ڤێ داواکاریێ ⚡',
+                      ),
                       style: TextStyle(
                         fontFamily: _currentFontFamily,
                         fontSize: 12.5,
@@ -4561,12 +4813,18 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
               label: Text(
                 _isExportingPptx
-                    ? (_isEnglish
-                          ? 'Creating Presentation...'
-                          : 'دروستکردنی فایلی پاوەرپۆینت...')
-                    : (_isEnglish
-                          ? '📥 Download PowerPoint (.pptx)'
-                          : '📥 داگرتنی فایلی پاوەرپۆینت (.pptx)'),
+                    ? _l(
+                        lang,
+                        en: 'Creating Presentation...',
+                        ar: 'جاري إنشاء ملف PowerPoint...',
+                        ku: 'دروستکردنی فایلی پاوەرپۆینت...',
+                      )
+                    : _l(
+                        lang,
+                        en: '📥 Download PowerPoint (.pptx)',
+                        ar: '📥 تحميل ملف PowerPoint (.pptx)',
+                        ku: '📥 داگرتنی فایلی پاوەرپۆینت (.pptx)',
+                      ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontWeight: FontWeight.bold,
@@ -4598,9 +4856,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 },
                 icon: const Icon(CupertinoIcons.arrow_left_circle, size: 16),
                 label: Text(
-                  _isEnglish
-                      ? 'Back to suggested topics'
-                      : 'گەڕانەوە بۆ لیستی بابەتە پێشنیارکراوەکان',
+                  _l(
+                    lang,
+                    en: 'Back to suggested topics',
+                    ar: 'العودة إلى قائمة الموضوعات المقترحة',
+                    ku: 'گەڕانەوە بۆ لیستی بابەتە پێشنیارکراوەکان',
+                  ),
                   style: TextStyle(
                     fontFamily: _currentFontFamily,
                     fontSize: 12,
@@ -4620,6 +4881,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     if (_parsedReport == null || _parsedReport!.pages.isEmpty)
       return const SizedBox();
 
+    final lang = Provider.of<LanguageProvider>(context);
     final currentPage = _selectedReportPageIndex < _parsedReport!.pages.length
         ? _parsedReport!.pages[_selectedReportPageIndex]
         : _parsedReport!.pages.first;
@@ -4665,9 +4927,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _isEnglish
-                            ? 'Academic Report (${_parsedReport!.pages.length} Pages)'
-                            : 'ڕاپۆرتی ئەکادیمی (${_parsedReport!.pages.length} پەڕە)',
+                        _l(
+                          lang,
+                          en: 'Academic Report (${_parsedReport!.pages.length} Pages)',
+                          ar: 'التقرير الأكاديمي (${_parsedReport!.pages.length} صفحات)',
+                          ku: 'ڕاپۆرتی ئەکادیمی (${_parsedReport!.pages.length} پەڕە)',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -4721,7 +4986,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       color: ZankoColors.accent,
                       size: 20,
                     ),
-                    tooltip: 'Copy',
+                    tooltip: _l(lang, en: 'Copy', ar: 'نسخ', ku: 'کۆپیکردن'),
                   ),
                 ],
               ),
@@ -4748,19 +5013,19 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      gradient: isSel
-                          ? LinearGradient(
-                              colors: [ZankoColors.primary, ZankoColors.accent],
-                            )
-                          : null,
                       color: isSel
-                          ? null
+                          ? ZankoColors.primary
                           : (isDark ? Colors.white10 : Colors.grey[200]),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
                       child: Text(
-                        _isEnglish ? 'Page ${i + 1}' : 'پەڕەی ${i + 1}',
+                        _l(
+                          lang,
+                          en: 'Page ${i + 1}',
+                          ar: 'صفحة ${i + 1}',
+                          ku: 'پەڕەی ${i + 1}',
+                        ),
                         style: TextStyle(
                           fontFamily: _currentFontFamily,
                           fontSize: 12,
@@ -4812,9 +5077,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          _isEnglish
-                              ? 'Page ${currentPage.pageNumber} of ${_parsedReport!.pages.length}'
-                              : 'پەڕەی ${currentPage.pageNumber} لە ${_parsedReport!.pages.length}',
+                          _l(
+                            lang,
+                            en: 'Page ${currentPage.pageNumber} of ${_parsedReport!.pages.length}',
+                            ar: 'صفحة ${currentPage.pageNumber} من ${_parsedReport!.pages.length}',
+                            ku: 'پەڕەی ${currentPage.pageNumber} لە ${_parsedReport!.pages.length}',
+                          ),
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -5118,9 +5386,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                                       ? const Color(0xFF1E293B)
                                       : const Color(0xFFF8FAFC),
                                   child: Text(
-                                    _isEnglish
-                                        ? 'Figure (${currentPage.pageNumber - 2}): ${currentPage.pageTitle}'
-                                        : 'شێوەی زانستی (${currentPage.pageNumber - 2}): ${currentPage.pageTitle}',
+                                    _l(
+                                      lang,
+                                      en: 'Figure (${currentPage.pageNumber - 2}): ${currentPage.pageTitle}',
+                                      ar: 'الشكل العلمي (${currentPage.pageNumber - 2}): ${currentPage.pageTitle}',
+                                      ku: 'شێوەی زانستی (${currentPage.pageNumber - 2}): ${currentPage.pageTitle}',
+                                    ),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: _currentFontFamily,
@@ -5166,19 +5437,23 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                       size: 18,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      _isEnglish
-                          ? 'Modify Custom Requirements & Regenerate Report:'
-                          : (_isBadini
-                                ? 'دەستکارییا داواکاری و چێکرنەڤەیا ڕاپۆرتێ:'
-                                : 'دەستکاریکردنی داواکاری و دروستکردنەوەی ڕاپۆرت:'),
-                      style: TextStyle(
-                        fontFamily: _currentFontFamily,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? Colors.grey[200]
-                            : const Color(0xFF9A3412),
+                    Expanded(
+                      child: Text(
+                        _l(
+                          lang,
+                          en: 'Modify Custom Requirements & Regenerate Report:',
+                          ar: 'تعديل المتطلبات وإعادة إنشاء التقرير:',
+                          ku: 'دەستکاریکردنی داواکاری و دروستکردنەوەی ڕاپۆرت:',
+                          badini: 'دەستکارییا داواکاری و چێکرنەڤەیا ڕاپۆرتێ:',
+                        ),
+                        style: TextStyle(
+                          fontFamily: _currentFontFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? Colors.grey[200]
+                              : const Color(0xFF9A3412),
+                        ),
                       ),
                     ),
                   ],
@@ -5193,11 +5468,14 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     fontSize: 12.5,
                   ),
                   decoration: InputDecoration(
-                    hintText: _isEnglish
-                        ? 'e.g. Expand on section 4, add specific metrics, instructor notes...'
-                        : (_isBadini
-                              ? 'نموونە: بەحسێ نموونەیێن پراکتیکی بکە، تەوەری ٤ درێژتر بکە...'
-                              : 'نموونە: زیاتر ڕوونکردنەوە بدە، نموونەی کرداری زیاتر دابنێ، تێبینی مامۆستا...'),
+                    hintText: _l(
+                      lang,
+                      en: 'e.g. Expand on section 4, add specific metrics, instructor notes...',
+                      ar: 'مثال: توسيع المحور الرابع، إضافة إحصائيات محددة، ملاحظات الأستاذ...',
+                      ku: 'نموونە: زیاتر ڕوونکردنەوە بدە، نموونەی کرداری زیاتر دابنێ، تێبینی مامۆستا...',
+                      badini:
+                          'نموونە: بەحسێ نموونەیێن پراکتیکی بکە، تەوەری ٤ درێژتر بکە...',
+                    ),
                     hintStyle: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontSize: 12,
@@ -5238,11 +5516,13 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                             size: 16,
                           ),
                     label: Text(
-                      _isEnglish
-                          ? 'Regenerate Report with this Request ⚡'
-                          : (_isBadini
-                                ? 'نوێکرنەڤە ب پێی ڤێ داواکاریێ ⚡'
-                                : 'نوێکردنەوە بەپێی ئەم داواکارییە ⚡'),
+                      _l(
+                        lang,
+                        en: 'Regenerate Report with this Request ⚡',
+                        ar: 'إعادة إنشاء التقرير وفق هذا الطلب ⚡',
+                        ku: 'نوێکردنەوە بەپێی ئەم داواکارییە ⚡',
+                        badini: 'نوێکرنەڤە ب پێی ڤێ داواکاریێ ⚡',
+                      ),
                       style: TextStyle(
                         fontFamily: _currentFontFamily,
                         fontSize: 12.5,
@@ -5284,12 +5564,18 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                     ),
               label: Text(
                 _isExportingDocx
-                    ? (_isEnglish
-                          ? 'Creating Word file...'
-                          : 'دروستکردنی فایلی وۆرد...')
-                    : (_isEnglish
-                          ? '📄 Download Word Document (.docx)'
-                          : '📄 داگرتنی ڕاپۆرت بە فایلی وۆرد (.docx)'),
+                    ? _l(
+                        lang,
+                        en: 'Creating Word file...',
+                        ar: 'جاري إنشاء ملف Word...',
+                        ku: 'دروستکردنی فایلی وۆرد...',
+                      )
+                    : _l(
+                        lang,
+                        en: '📄 Download Word Document (.docx)',
+                        ar: '📄 تحميل التقرير بصيغة Word (.docx)',
+                        ku: '📄 داگرتنی ڕاپۆرت بە فایلی وۆرد (.docx)',
+                      ),
                 style: TextStyle(
                   fontFamily: _currentFontFamily,
                   fontWeight: FontWeight.bold,
@@ -5320,9 +5606,12 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                 },
                 icon: const Icon(CupertinoIcons.arrow_left_circle, size: 16),
                 label: Text(
-                  _isEnglish
-                      ? 'Back to suggested topics'
-                      : 'گەڕانەوە بۆ لیستی بابەتە پێشنیارکراوەکان',
+                  _l(
+                    lang,
+                    en: 'Back to suggested topics',
+                    ar: 'العودة إلى قائمة الموضوعات المقترحة',
+                    ku: 'گەڕانەوە بۆ لیستی بابەتە پێشنیارکراوەکان',
+                  ),
                   style: TextStyle(
                     fontFamily: _currentFontFamily,
                     fontSize: 12,
@@ -5357,7 +5646,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
     final preparedLabel = _isEnglish
         ? 'Prepared by:'
         : (_isArabic
-              ? 'ئامادەکردنی قوتابی:'
+              ? 'إعداد الطالب:'
               : (_isBadini
                     ? 'ئامادەکرن ژ لایێ قوتابی:'
                     : 'ئامادەکردنی خوێندکار:'));
@@ -5642,6 +5931,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
 
   // ─── Raw Result Fallback Card ──────────────────────────────────────────────
   Widget _buildRawResultCard(bool isDark) {
+    final lang = Provider.of<LanguageProvider>(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -5669,7 +5959,7 @@ You MUST structure the report into exactly 10 comprehensive, logically progressi
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _isEnglish ? 'Results' : 'ئەنجامەکان',
+                    _l(lang, en: 'Results', ar: 'النتائج', ku: 'ئەنجامەکان'),
                     style: TextStyle(
                       fontFamily: _currentFontFamily,
                       fontWeight: FontWeight.bold,
@@ -6575,6 +6865,7 @@ $notesDiscussionKu- **پاراستن و ڕەوشتی زانستی**: دانان�
 
   // ─── Academic Research Progress Stepper Card ──────────────────────────────
   Widget _buildAcademicResearchProgressCard(bool isDark, Color themeColor) {
+    final lang = Provider.of<LanguageProvider>(context);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(20),
@@ -6616,13 +6907,13 @@ $notesDiscussionKu- **پاراستن و ڕەوشتی زانستی**: دانان�
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _isEnglish
-                          ? 'Deep Academic Literature Investigation'
-                          : (_isArabic
-                                ? 'البحث والتحري الأكاديمي الشامل قيد التنفيذ'
-                                : (_isBadini
-                                      ? 'لێگەڕیان و پشکنینا زانستی یا هویر'
-                                      : 'گەڕانی قووڵ و پشکنینی زانستیی سەرچاوەکان')),
+                      _l(
+                        lang,
+                        en: 'Deep Academic Literature Investigation',
+                        ar: 'البحث والتحري الأكاديمي الشامل قيد التنفيذ',
+                        ku: 'گەڕانی قووڵ و پشکنینی زانستیی سەرچاوەکان',
+                        badini: 'لێگەڕیان و پشکنینا زانستی یا هویر',
+                      ),
                       style: TextStyle(
                         fontFamily: _currentFontFamily,
                         fontSize: 14.5,
@@ -6661,20 +6952,20 @@ $notesDiscussionKu- **پاراستن و ڕەوشتی زانستی**: دانان�
           // Stepper Items
           _buildResearchStepItem(
             stepNum: 1,
-            title: _isEnglish
-                ? 'Phase 1: Exhaustive literature & empirical search (2024-2026)'
-                : (_isArabic
-                      ? 'المرحلة الأولى: فحص الدراسات الأكاديمية والمصادر الحديثة (٢٠٢٤-٢٠٢٦)'
-                      : (_isBadini
-                            ? 'قۆناغا ١: لێگەڕیانا هویر یا ژێدەرێن باوەرپێکری (٢٠٢٤-٢٠٢٦)'
-                            : 'قۆناغی ١: گەڕانی قووڵی سەرچاوە و لێکۆڵینەوە نوێیەکان (٢٠٢٤-٢٠٢٦)')),
-            subtitle: _isEnglish
-                ? 'Retrieving exact metrics, quantitative percentages & peer-reviewed consensus'
-                : (_isArabic
-                      ? 'استخراج الإحصائيات الدقيقة والنسب المئوية والبيانات المعتمدة'
-                      : (_isBadini
-                            ? 'دەستنیشانکرنا ڕێژەیێن سەدی، ئامار و ئەنجامێن زانستی'
-                            : 'دەرهێنانی ڕێژە سەدییەکان، ئامارەکان و بەڵگە باوەڕپێکراوەکان')),
+            title: _l(
+              lang,
+              en: 'Phase 1: Exhaustive literature & empirical search (2024-2026)',
+              ar: 'المرحلة الأولى: فحص الدراسات الأكاديمية والمصادر الحديثة (٢٠٢٤-٢٠٢٦)',
+              ku: 'قۆناغی ١: گەڕانی قووڵی سەرچاوە و لێکۆڵینەوە نوێیەکان (٢٠٢٤-٢٠٢٦)',
+              badini: 'قۆناغا ١: لێگەڕیانا هویر یا ژێدەرێن باوەرپێکری (٢٠٢٤-٢٠٢٦)',
+            ),
+            subtitle: _l(
+              lang,
+              en: 'Retrieving exact metrics, quantitative percentages & peer-reviewed consensus',
+              ar: 'استخراج الإحصائيات الدقيقة والنسب المئوية والبيانات المعتمدة',
+              ku: 'دەرهێنانی ڕێژە سەدییەکان، ئامارەکان و بەڵگە باوەڕپێکراوەکان',
+              badini: 'دەستنیشانکرنا ڕێژەیێن سەدی، ئامار و ئەنجامێن زانستی',
+            ),
             icon: CupertinoIcons.search_circle_fill,
             isCompleted: _researchPhase > 1,
             isActive: _researchPhase == 1,
@@ -6684,20 +6975,20 @@ $notesDiscussionKu- **پاراستن و ڕەوشتی زانستی**: دانان�
           const SizedBox(height: 12),
           _buildResearchStepItem(
             stepNum: 2,
-            title: _isEnglish
-                ? 'Phase 2: Applying student directives & custom requirements'
-                : (_isArabic
-                      ? 'المرحلة الثانية: تطبيق متطلبات وتوجيهات الطالب بدقة كاملة'
-                      : (_isBadini
-                            ? 'قۆناغا ٢: بجهئینانا هەمی داخوازی و مەرجێن قوتابی'
-                            : 'قۆناغی ٢: جێبەجێکردنی تەواوی داواکاری و تێبینییەکانی قوتابی')),
-            subtitle: _isEnglish
-                ? 'Tailoring core thesis and slide objectives strictly to instructions'
-                : (_isArabic
-                      ? 'تخصيص المحاور ونقاط الشرح بناءً على ملاحظات الأستاذ والطالب'
-                      : (_isBadini
-                            ? 'گونجاندنا ناڤەرۆکێ ب شێوەیەکێ دروست ل گەل داخوازیان'
-                            : 'گونجاندنی تێز و خاڵە سەرەکییەکان بە پێی مەرجەکانی قوتابی')),
+            title: _l(
+              lang,
+              en: 'Phase 2: Applying student directives & custom requirements',
+              ar: 'المرحلة الثانية: تطبيق متطلبات وتوجيهات الطالب بدقة كاملة',
+              ku: 'قۆناغی ٢: جێبەجێکردنی تەواوی داواکاری و تێبینییەکانی قوتابی',
+              badini: 'قۆناغا ٢: بجهئینانا هەمی داخوازی و مەرجێن قوتابی',
+            ),
+            subtitle: _l(
+              lang,
+              en: 'Tailoring core thesis and slide objectives strictly to instructions',
+              ar: 'تخصيص المحاور ونقاط الشرح بناءً على ملاحظات الأستاذ والطالب',
+              ku: 'گونجاندنی تێز و خاڵە سەرەکییەکان بە پێی مەرجەکانی قوتابی',
+              badini: 'گونجاندنا ناڤەرۆکێ ب شێوەیەکێ دروست ل گەل داخوازیان',
+            ),
             icon: CupertinoIcons.doc_text_viewfinder,
             isCompleted: _researchPhase > 2,
             isActive: _researchPhase == 2,
@@ -6707,20 +6998,21 @@ $notesDiscussionKu- **پاراستن و ڕەوشتی زانستی**: دانان�
           const SizedBox(height: 12),
           _buildResearchStepItem(
             stepNum: 3,
-            title: _isEnglish
-                ? 'Phase 3: Synthesizing 8 slides with 100% unique HD imagery'
-                : (_isArabic
-                      ? 'المرحلة الثالثة: صياغة ٨ شرائح مع صور HD فريدة غير مكررة نهائياً'
-                      : (_isBadini
-                            ? 'قۆناغا ٣: ئامادەکرنا ٨ سلایدان ب وێنەیێن سەردەمیانە و بێ دووبارەبوون'
-                            : 'قۆناغی ٣: دروستکردنی ٨ سلایدی ستاندارد بە وێنەی ناوازەی جیاواز (بێ دووبارە)')),
-            subtitle: _isEnglish
-                ? 'Rich vertical balance, speaker notes & Canva/PPT ready structure'
-                : (_isArabic
-                      ? 'تنسيق متناسق، ملاحظات الإلقاء وتجهيز ملف العرض التقديمي'
-                      : (_isBadini
-                            ? 'دابەشکرنا خاڵان، تێبینیێن پێشکێشکاری و بەرهەڤکرنا فایلێ PPTX'
-                            : 'ڕێکخستنی خاڵەکان، تێبینییەکانی پێشکەشکار و دروستکردنی فایلی PPTX')),
+            title: _l(
+              lang,
+              en: 'Phase 3: Synthesizing 8 slides with 100% unique HD imagery',
+              ar: 'المرحلة الثالثة: صياغة ٨ شرائح مع صور HD فريدة غير مكررة نهائياً',
+              ku: 'قۆناغی ٣: دروستکردنی ٨ سلایدی ستاندارد بە وێنەی ناوازەی جیاواز (بێ دووبارە)',
+              badini:
+                  'قۆناغا ٣: ئامادەکرنا ٨ سلایدان ب وێنەیێن سەردەمیانە و بێ دووبارەبوون',
+            ),
+            subtitle: _l(
+              lang,
+              en: 'Rich vertical balance, speaker notes & Canva/PPT ready structure',
+              ar: 'تنسيق متناسق، ملاحظات الإلقاء وتجهيز ملف العرض التقديمي',
+              ku: 'ڕێکخستنی خاڵەکان، تێبینییەکانی پێشکەشکار و دروستکردنی فایلی PPTX',
+              badini: 'دابەشکرنا خاڵان، تێبینیێن پێشکێشکاری و بەرهەڤکرنا فایلێ PPTX',
+            ),
             icon: CupertinoIcons.sparkles,
             isCompleted: _researchPhase > 3,
             isActive: _researchPhase == 3,

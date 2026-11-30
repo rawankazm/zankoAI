@@ -73,6 +73,13 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
     super.dispose();
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   /// Fetches authoritative server status via GET /api/subscription
   Future<void> _fetchAuthoritativeSubscription({bool silent = false}) async {
     if (!silent) {
@@ -85,6 +92,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
     try {
       final sub = await _subscriptionService.getSubscription();
       if (!mounted) return;
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
 
       setState(() {
         _subscription = sub;
@@ -96,7 +104,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
           if (_flowState == SubscriptionFlowState.paymentPending ||
               _flowState == SubscriptionFlowState.verifying) {
             _flowState = SubscriptionFlowState.paymentSuccessful;
-            _flowMessage = 'Payment successful! Premium activated.';
+            _flowMessage = _l(
+              lang,
+              en: 'Payment successful! Premium activated.',
+              ar: 'تم الدفع بنجاح! تم تفعيل بريميوم.',
+              ku: 'پارەدان سەرکەوتوو بوو! پرێمیۆم چالاک کرا.',
+            );
           }
         }
       });
@@ -124,7 +137,13 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
     }
     final str = err.toString();
     if (str.contains('NETWORK_ERROR') || str.contains('connection error')) {
-      return 'پەیوەندی بە سێرڤەرەوە پچڕا، تکایە دڵنیابە لە هەبوونی ئینتەرنێت یان بەردەستبوونی باکێند.';
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
+      return _l(
+        lang,
+        en: 'Lost connection to the server. Please check your internet connection or backend availability.',
+        ar: 'انقطع الاتصال بالخادم، يرجى التأكد من اتصال الإنترنت أو توفر الخادم.',
+        ku: 'پەیوەندی بە سێرڤەرەوە پچڕا، تکایە دڵنیابە لە هەبوونی ئینتەرنێت یان بەردەستبوونی باکێند.',
+      );
     }
     return str;
   }
@@ -132,6 +151,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
   /// Starts the hosted checkout flow: POST /api/subscription/checkout
   Future<void> _handleUpgrade() async {
     final auth = Provider.of<AuthService>(context, listen: false);
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final user = auth.currentUser;
     if (user == null || user.isGuest) {
       _showLoginRequiredDialog();
@@ -155,8 +175,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
       setState(() {
         _checkoutSession = checkout;
         _flowState = SubscriptionFlowState.paymentPending;
-        _flowMessage =
-            'چاوەڕوانی تەواوکردنی پارەدان لە پەڕەی دەروازەی پارێزراودا...';
+        _flowMessage = _l(
+          lang,
+          en: 'Waiting for payment completion on the secure gateway page...',
+          ar: 'في انتظار إتمام الدفع على صفحة البوابة الآمنة...',
+          ku: 'چاوەڕوانی تەواوکردنی پارەدان لە پەڕەی دەروازەی پارێزراودا...',
+        );
       });
 
       // Launch provider's official hosted/redirect URL
@@ -170,10 +194,15 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
       _startVerificationPolling();
     } catch (err) {
       if (!mounted) return;
+      final errMsg = _extractErrorMessage(err);
       setState(() {
         _flowState = SubscriptionFlowState.paymentFailed;
-        _flowMessage =
-            'هەڵەیەک ڕوویدا لە دروستکردنی پارەدان: ${_extractErrorMessage(err)}';
+        _flowMessage = _l(
+          lang,
+          en: 'An error occurred creating checkout: $errMsg',
+          ar: 'حدث خطأ أثناء إنشاء عملية الدفع: $errMsg',
+          ku: 'هەڵەیەک ڕوویدا لە دروستکردنی پارەدان: $errMsg',
+        );
       });
     }
   }
@@ -199,11 +228,16 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
 
         if (sub.canAccessPremiumFeatures) {
           timer.cancel();
+          final lang = Provider.of<LanguageProvider>(context, listen: false);
           setState(() {
             _subscription = sub;
             _flowState = SubscriptionFlowState.paymentSuccessful;
-            _flowMessage =
-                'پیرۆزە! ئابوونەی پرێمیۆم بە سەرکەوتوویی لە سێرڤەرەوە پشتڕاستکرایەوە.';
+            _flowMessage = _l(
+              lang,
+              en: 'Congratulations! Your Premium subscription has been verified by the server.',
+              ar: 'تهانينا! تم تأكيد اشتراك بريميوم بنجاح من الخادم.',
+              ku: 'پیرۆزە! ئابوونەی پرێمیۆم بە سەرکەوتوویی لە سێرڤەرەوە پشتڕاستکرایەوە.',
+            );
           });
           final auth = Provider.of<AuthService>(context, listen: false);
           auth.reloadUser();
@@ -216,6 +250,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
 
   /// Manual button tap to verify payment via GET /api/subscription
   Future<void> _manualVerifyPayment() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     setState(() {
       _flowState = SubscriptionFlowState.verifying;
     });
@@ -228,23 +263,36 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
         _subscription = sub;
         if (sub.canAccessPremiumFeatures) {
           _flowState = SubscriptionFlowState.paymentSuccessful;
-          _flowMessage =
-              'پیرۆزە! ئابوونەی پرێمیۆم بە سەرکەوتوویی لە سێرڤەرەوە پشتڕاستکرایەوە.';
+          _flowMessage = _l(
+            lang,
+            en: 'Congratulations! Your Premium subscription has been verified by the server.',
+            ar: 'تهانينا! تم تأكيد اشتراك بريميوم بنجاح من الخادم.',
+            ku: 'پیرۆزە! ئابوونەی پرێمیۆم بە سەرکەوتوویی لە سێرڤەرەوە پشتڕاستکرایەوە.',
+          );
           _verificationPollTimer?.cancel();
           final auth = Provider.of<AuthService>(context, listen: false);
           auth.reloadUser();
         } else {
           _flowState = SubscriptionFlowState.paymentPending;
-          _flowMessage =
-              'پارەدانەکە هێشتا لە لایەن دەروازەکەوە پەسەند نەکراوە. تکایە دوای ئەنجامدانی پارەدان چەند چرکەیەک چاوەڕێ بکە و دووبارە دابگرە.';
+          _flowMessage = _l(
+            lang,
+            en: 'Payment has not been confirmed by the gateway yet. Please wait a few seconds after paying and tap again.',
+            ar: 'لم يتم تأكيد الدفع من البوابة بعد. يرجى الانتظار بضع ثوانٍ بعد الدفع والمحاولة مرة أخرى.',
+            ku: 'پارەدانەکە هێشتا لە لایەن دەروازەکەوە پەسەند نەکراوە. تکایە دوای ئەنجامدانی پارەدان چەند چرکەیەک چاوەڕێ بکە و دووبارە دابگرە.',
+          );
         }
       });
     } catch (err) {
       if (!mounted) return;
+      final errMsg = _extractErrorMessage(err);
       setState(() {
         _flowState = SubscriptionFlowState.paymentPending;
-        _flowMessage =
-            'نەتوانرا پەیوەندی بە سێرڤەرەوە بکرێت: ${_extractErrorMessage(err)}';
+        _flowMessage = _l(
+          lang,
+          en: 'Could not connect to server: $errMsg',
+          ar: 'تعذر الاتصال بالخادم: $errMsg',
+          ku: 'نەتوانرا پەیوەندی بە سێرڤەرەوە بکرێت: $errMsg',
+        );
       });
     }
   }
@@ -391,9 +439,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                                           size: 16,
                                           color: Colors.white,
                                         ),
-                                        label: const Text(
-                                          'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
-                                          style: TextStyle(
+                                        label: Text(
+                                          _l(
+                                            lang,
+                                            en: 'Direct Request via (FastPay / FIB / ZainCash)',
+                                            ar: 'طلب مباشر عبر (FastPay / FIB / ZainCash)',
+                                            ku: 'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
+                                          ),
+                                          style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -466,11 +519,21 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
       statusColor = const Color(0xFF10B981); // Emerald
       statusIcon = HugeIcons.strokeRoundedCheckmarkBadge01;
     } else if (status == SubscriptionStatusType.pastDue) {
-      statusText = 'لە قۆناغی چاوەڕوانی پارەدان (Past Due)';
+      statusText = _l(
+        lang,
+        en: 'Payment Past Due',
+        ar: 'في انتظار الدفع (متأخر)',
+        ku: 'لە قۆناغی چاوەڕوانی پارەدان (Past Due)',
+      );
       statusColor = const Color(0xFFF59E0B); // Amber
       statusIcon = HugeIcons.strokeRoundedClock01;
     } else if (status == SubscriptionStatusType.canceled) {
-      statusText = 'ئابوونە هەڵوەشێندراوەتەوە';
+      statusText = _l(
+        lang,
+        en: 'Subscription Canceled',
+        ar: 'تم إلغاء الاشتراك',
+        ku: 'ئابوونە هەڵوەشێندراوەتەوە',
+      );
       statusColor = const Color(0xFF6B7280);
       statusIcon = HugeIcons.strokeRoundedCancel01;
     } else {
@@ -482,17 +545,8 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: isPremium
-            ? LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                    : [const Color(0xFF035EC2), const Color(0xFF023E8A)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
         color: isPremium
-            ? null
+            ? (isDark ? const Color(0xFF1E293B) : const Color(0xFF035EC2))
             : (isDark ? ZankoColors.darkCard : Colors.white),
         borderRadius: BorderRadius.circular(ZankoRadius.card),
         border: Border.all(
@@ -584,8 +638,18 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
           // Main Title & Explanation
           Text(
             isPremium
-                ? 'تۆ خاوەنی هەژماری تایبەتی پرێمیۆمی ZankoAI یت ✨'
-                : 'پلانی ئێستات بەخۆڕاییە (Free Plan)',
+                ? _l(
+                    lang,
+                    en: 'You have a ZankoAI Premium account ✨',
+                    ar: 'أنت تمتلك حساب ZankoAI بريميوم ✨',
+                    ku: 'تۆ خاوەنی هەژماری تایبەتی پرێمیۆمی ZankoAI یت ✨',
+                  )
+                : _l(
+                    lang,
+                    en: 'Your current plan is Free',
+                    ar: 'خطتك الحالية مجانية (Free Plan)',
+                    ku: 'پلانی ئێستات بەخۆڕاییە (Free Plan)',
+                  ),
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
@@ -609,7 +673,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '${lang.translate('renewal_date')}: ${_formatDate(sub.currentPeriodEnd!)} (${sub.daysRemaining} ڕۆژی ماوە)',
+                  '${lang.translate('renewal_date')}: ${_formatDate(sub.currentPeriodEnd!)} (${_l(lang, en: '${sub.daysRemaining} days left', ar: 'متبقي ${sub.daysRemaining} يوم', ku: '${sub.daysRemaining} ڕۆژی ماوە')})',
                   style: TextStyle(
                     fontSize: 13,
                     color: isPremium
@@ -621,7 +685,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             )
           else
             Text(
-              'بەرزبکەرەوە بۆ پرێمیۆم بۆ ئەوەی دەستت بگات بە ژیری دەستکردی خێرا و سەروو ٥٠٠ پرسیاری ڕۆژانە.',
+              _l(
+                lang,
+                en: 'Upgrade to Premium to unlock fast AI and over 500 daily questions.',
+                ar: 'قم بالترقية إلى بريميوم للحصول على ذكاء اصطناعي سريع وأكثر من 500 سؤال يومياً.',
+                ku: 'بەرزبکەرەوە بۆ پرێمیۆم بۆ ئەوەی دەستت بگات بە ژیری دەستکردی خێرا و سەروو ٥٠٠ پرسیاری ڕۆژانە.',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: isDark
@@ -740,7 +809,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             const SizedBox(height: 8),
             Center(
               child: Text(
-                'کۆدی QR سکان بکە لە ڕێگەی ئەپی FIB یان دەروازەکەت',
+                _l(
+                  lang,
+                  en: 'Scan the QR code via the FIB app or your payment gateway',
+                  ar: 'امسح رمز QR عبر تطبيق FIB أو بوابة الدفع الخاصة بك',
+                  ku: 'کۆدی QR سکان بکە لە ڕێگەی ئەپی FIB یان دەروازەکەت',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: isDark ? Colors.white60 : Colors.black54,
@@ -792,7 +866,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                       size: 16,
                       color: bannerColor,
                     ),
-                    label: const Text('کردنەوەی دەروازە'),
+                    label: Text(
+                      _l(
+                        lang,
+                        en: 'Open Gateway',
+                        ar: 'فتح البوابة',
+                        ku: 'کردنەوەی دەروازە',
+                      ),
+                    ),
                     onPressed: () {
                       SubscriptionClientService.launchCheckoutUrl(
                         _checkoutSession!.checkoutUrl!,
@@ -823,9 +904,17 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                   size: 16,
                   color: Colors.white,
                 ),
-                label: const Text(
-                  'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                label: Text(
+                  _l(
+                    lang,
+                    en: 'Direct Request via (FastPay / FIB / ZainCash)',
+                    ar: 'طلب مباشر عبر (FastPay / FIB / ZainCash)',
+                    ku: 'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 onPressed: () => VipUpgradeSheet.show(context),
               ),
@@ -856,7 +945,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             usage?.getFeature('ai_chat')?.remaining ?? (isPremium ? 500 : 10),
         period: 'daily',
         resetAt: usage?.getFeature('ai_chat')?.resetAt,
-        unit: 'پرسیار',
+        unit: _l(lang, en: 'questions', ar: 'سؤال', ku: 'پرسیار'),
       ),
       _FeatureMetric(
         id: 'pdf',
@@ -867,7 +956,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
         remaining: usage?.getFeature('pdf')?.remaining ?? (isPremium ? 100 : 3),
         period: 'monthly',
         resetAt: usage?.getFeature('pdf')?.resetAt,
-        unit: 'کتێب / فایل',
+        unit: _l(lang, en: 'books / files', ar: 'كتاب / ملف', ku: 'کتێب / فایل'),
       ),
       _FeatureMetric(
         id: 'ocr',
@@ -879,7 +968,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             usage?.getFeature('ocr')?.remaining ?? (isPremium ? 200 : 10),
         period: 'monthly',
         resetAt: usage?.getFeature('ocr')?.resetAt,
-        unit: 'لاپەڕە',
+        unit: _l(lang, en: 'pages', ar: 'صفحة', ku: 'لاپەڕە'),
       ),
       _FeatureMetric(
         id: 'homework',
@@ -891,7 +980,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             usage?.getFeature('homework')?.remaining ?? (isPremium ? 200 : 10),
         period: 'daily',
         resetAt: usage?.getFeature('homework')?.resetAt,
-        unit: 'پرسیار',
+        unit: _l(lang, en: 'questions', ar: 'سؤال', ku: 'پرسیار'),
       ),
       _FeatureMetric(
         id: 'audio',
@@ -903,7 +992,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             usage?.getFeature('audio')?.remaining ?? (isPremium ? 100 : 5),
         period: 'monthly',
         resetAt: usage?.getFeature('audio')?.resetAt,
-        unit: 'تۆمار',
+        unit: _l(lang, en: 'recordings', ar: 'تسجيل', ku: 'تۆمار'),
       ),
       _FeatureMetric(
         id: 'quiz',
@@ -915,7 +1004,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             usage?.getFeature('quiz')?.remaining ?? (isPremium ? 200 : 5),
         period: 'monthly',
         resetAt: usage?.getFeature('quiz')?.resetAt,
-        unit: 'تاقیکردنەوە',
+        unit: _l(lang, en: 'quizzes', ar: 'اختبار', ku: 'تاقیکردنەوە'),
       ),
     ];
 
@@ -937,7 +1026,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'ڕێژەی بەکارهێنان و کۆتای ماوە',
+                  _l(
+                    lang,
+                    en: 'Usage & Remaining Quota',
+                    ar: 'معدل الاستخدام والحصة المتبقية',
+                    ku: 'ڕێژەی بەکارهێنان و کۆتای ماوە',
+                  ),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -967,7 +1061,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'ئەمشەو 12:00 نوێ دەبێتەوە',
+                      _l(
+                        lang,
+                        en: 'Resets tonight at 12:00',
+                        ar: 'يتجدد الليلة الساعة 12:00',
+                        ku: 'ئەمشەو 12:00 نوێ دەبێتەوە',
+                      ),
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark
@@ -1062,7 +1161,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'ماوە: ${metric.remaining} ${metric.unit}',
+                _l(
+                  lang,
+                  en: 'Remaining: ${metric.remaining} ${metric.unit}',
+                  ar: 'المتبقي: ${metric.remaining} ${metric.unit}',
+                  ku: 'ماوە: ${metric.remaining} ${metric.unit}',
+                ),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -1073,8 +1177,18 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
               ),
               Text(
                 metric.period == 'daily'
-                    ? 'نوێبوونەوە: ڕۆژانە'
-                    : 'نوێبوونەوە: مانگانە',
+                    ? _l(
+                        lang,
+                        en: 'Resets: Daily',
+                        ar: 'التجديد: يومياً',
+                        ku: 'نوێبوونەوە: ڕۆژانە',
+                      )
+                    : _l(
+                        lang,
+                        en: 'Resets: Monthly',
+                        ar: 'التجديد: شهرياً',
+                        ku: 'نوێبوونەوە: مانگانە',
+                      ),
                 style: TextStyle(
                   fontSize: 11,
                   color: isDark ? Colors.white38 : Colors.grey,
@@ -1116,8 +1230,16 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
               ),
               child: Row(
                 children: [
-                  _buildTabButton('FREE', 'بەخۆڕایی', isDark),
-                  _buildTabButton('PREMIUM', 'پرێمیۆم ⭐', isDark),
+                  _buildTabButton(
+                    'FREE',
+                    _l(lang, en: 'Free', ar: 'مجاني', ku: 'بەخۆڕایی'),
+                    isDark,
+                  ),
+                  _buildTabButton(
+                    'PREMIUM',
+                    _l(lang, en: 'Premium ⭐', ar: 'بريميوم ⭐', ku: 'پرێمیۆم ⭐'),
+                    isDark,
+                  ),
                 ],
               ),
             ),
@@ -1162,16 +1284,38 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
   }
 
   Widget _buildFreePlanCard(LanguageProvider lang, bool isDark) {
-    final benefits = [
-      '١٠ پرسیاری ژیریی دەستکرد لە ڕۆژێکدا',
-      '٣ کتێب و فایلی PDF لە مانگێکدا',
-      '١٠ سکانی وێنەی دەق و کتێب (OCR)',
-      '١٠ شیکاری ئەرکی ماڵەوە',
-      '٥ تۆماری دەنگی کورت',
-      '٥ تاقیکردنەوەی پێشبینیکراو لە مانگێکدا',
-      '٥٠ مێگابایت کۆگای هەوری',
-      'خێرایی ئاسایی سێرڤەر',
-    ];
+    final benefits = lang.isEnglish
+        ? [
+            '10 AI questions per day',
+            '3 books and PDF files per month',
+            '10 text & book image scans (OCR)',
+            '10 homework solutions',
+            '5 short audio recordings',
+            '5 predicted exams per month',
+            '50 MB cloud storage',
+            'Standard server speed',
+          ]
+        : (lang.isArabic
+              ? [
+                  '10 أسئلة ذكاء اصطناعي يومياً',
+                  '3 كتب وملفات PDF شهرياً',
+                  '10 عمليات مسح لنصوص وكتب (OCR)',
+                  '10 حلول للواجبات المنزلية',
+                  '5 تسجيلات صوتية قصيرة',
+                  '5 اختبارات متوقعة شهرياً',
+                  '50 ميجابايت تخزين سحابي',
+                  'سرعة خادم عادية',
+                ]
+              : [
+                  '١٠ پرسیاری ژیریی دەستکرد لە ڕۆژێکدا',
+                  '٣ کتێب و فایلی PDF لە مانگێکدا',
+                  '١٠ سکانی وێنەی دەق و کتێب (OCR)',
+                  '١٠ شیکاری ئەرکی ماڵەوە',
+                  '٥ تۆماری دەنگی کورت',
+                  '٥ تاقیکردنەوەی پێشبینیکراو لە مانگێکدا',
+                  '٥٠ مێگابایت کۆگای هەوری',
+                  'خێرایی ئاسایی سێرڤەر',
+                ]);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1190,16 +1334,26 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'پلانی ئاسایی (FREE)',
+                _l(
+                  lang,
+                  en: 'Standard Plan (FREE)',
+                  ar: 'الخطة العادية (مجاني)',
+                  ku: 'پلانی ئاسایی (FREE)',
+                ),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: isDark ? Colors.white : ZankoColors.textPrimary,
                 ),
               ),
-              const Text(
-                '٠ دینار / هەتاهەتایە',
-                style: TextStyle(
+              Text(
+                _l(
+                  lang,
+                  en: '0 IQD / Forever',
+                  ar: '0 د.ع / للأبد',
+                  ku: '٠ دینار / هەتاهەتایە',
+                ),
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF64748B),
@@ -1215,28 +1369,46 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
   }
 
   Widget _buildPremiumPlanCard(LanguageProvider lang, bool isDark) {
-    final benefits = [
-      '🚀 ٥٠٠ پرسیاری ژیریی دەستکرد لە ڕۆژێکدا (٥٠ هێندە زیاتر)',
-      '📚 ١٠٠ کتێب و کورتەی فایلی گەورەی PDF لە مانگێکدا',
-      '🔍 ٢٠٠ سکان و وەرگێڕانی وێنەی کتێب (OCR بێ سنوور)',
-      '✍️ ٢٠٠ شیکاری ئەرکی ماڵەوە بە هەنگاو و ڕوونکردنەوەی تەواو',
-      '🎙️ ١٠٠ تۆماری وانە و گۆڕینی دەنگ بۆ دەق بە کوردی',
-      '🎯 ٢٠٠ تاقیکردنەوە و پرسیاری وزاری لە مانگێکدا',
-      '☁️ ٥ گێگابایت کۆگای هەوری بۆ سەرجەم وانەکانت',
-      '⚡ ئەولەویەتی بەرز لە سێرڤەری GPU و وەڵامدانەوەی دەستبەجێ',
-      '🚫 بە تەواوی بێ ڕیکلام و بێ ئاڵۆزی',
-    ];
+    final benefits = lang.isEnglish
+        ? [
+            '🚀 500 AI questions per day (50x more)',
+            '📚 100 books & large PDF summaries per month',
+            '🔍 200 book image scans & translations (Unlimited OCR)',
+            '✍️ 200 step-by-step homework solutions with full explanations',
+            '🎙️ 100 lecture recordings & Kurdish speech-to-text',
+            '🎯 200 quizzes & ministerial exam questions per month',
+            '☁️ 5 GB cloud storage for all your courses',
+            '⚡ High-priority GPU server & instant responses',
+            '🚫 Completely ad-free and distraction-free',
+          ]
+        : (lang.isArabic
+              ? [
+                  '🚀 500 سؤال ذكاء اصطناعي يومياً (50 ضعفاً أكثر)',
+                  '📚 100 كتاب وملخص ملفات PDF كبيرة شهرياً',
+                  '🔍 200 مسح وترجمة لصور الكتب (OCR بلا حدود)',
+                  '✍️ 200 حل للواجبات المنزلية بالخطوات والشرح الكامل',
+                  '🎙️ 100 تسجيل محاضرة وتحويل الصوت إلى نص',
+                  '🎯 200 اختبار وأسئلة وزارية شهرياً',
+                  '☁️ 5 جيجابايت تخزين سحابي لجميع دروسك',
+                  '⚡ أولوية عالية على خادم GPU واستجابة فورية',
+                  '🚫 خالٍ تماماً من الإعلانات والتشويش',
+                ]
+              : [
+                  '🚀 ٥٠٠ پرسیاری ژیریی دەستکرد لە ڕۆژێکدا (٥٠ هێندە زیاتر)',
+                  '📚 ١٠٠ کتێب و کورتەی فایلی گەورەی PDF لە مانگێکدا',
+                  '🔍 ٢٠٠ سکان و وەرگێڕانی وێنەی کتێب (OCR بێ سنوور)',
+                  '✍️ ٢٠٠ شیکاری ئەرکی ماڵەوە بە هەنگاو و ڕوونکردنەوەی تەواو',
+                  '🎙️ ١٠٠ تۆماری وانە و گۆڕینی دەنگ بۆ دەق بە کوردی',
+                  '🎯 ٢٠٠ تاقیکردنەوە و پرسیاری وزاری لە مانگێکدا',
+                  '☁️ ٥ گێگابایت کۆگای هەوری بۆ سەرجەم وانەکانت',
+                  '⚡ ئەولەویەتی بەرز لە سێرڤەری GPU و وەڵامدانەوەی دەستبەجێ',
+                  '🚫 بە تەواوی بێ ڕیکلام و بێ ئاڵۆزی',
+                ]);
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-              : [const Color(0xFF023E8A), const Color(0xFF035EC2)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isDark ? const Color(0xFF0F172A) : const Color(0xFF035EC2),
         borderRadius: BorderRadius.circular(ZankoRadius.card),
         border: Border.all(color: const Color(0xFFE4D27D), width: 1.5),
         boxShadow: ZankoShadows.card,
@@ -1255,9 +1427,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                     size: 20,
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'تایبەتمەندییە باڵاکانی پرێمیۆم',
-                    style: TextStyle(
+                  Text(
+                    _l(
+                      lang,
+                      en: 'Premium Features',
+                      ar: 'مزايا بريميوم المتقدمة',
+                      ku: 'تایبەتمەندییە باڵاکانی پرێمیۆم',
+                    ),
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -1274,9 +1451,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                   color: const Color(0xFFE4D27D),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  'باشترین هەڵبژاردن',
-                  style: TextStyle(
+                child: Text(
+                  _l(
+                    lang,
+                    en: 'Best Choice',
+                    ar: 'أفضل اختيار',
+                    ku: 'باشترین هەڵبژاردن',
+                  ),
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
@@ -1345,7 +1527,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'هەڵبژاردنی ئۆفەری ئابوونە',
+                _l(
+                  lang,
+                  en: 'Choose Subscription Plan',
+                  ar: 'اختر باقة الاشتراك',
+                  ku: 'هەڵبژاردنی ئۆفەری ئابوونە',
+                ),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -1358,9 +1545,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                   color: const Color(0xFFE4D27D).withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  '٣ ئۆفەری تایبەت ✨',
-                  style: TextStyle(
+                child: Text(
+                  _l(
+                    lang,
+                    en: '3 Special Offers ✨',
+                    ar: '3 عروض خاصة ✨',
+                    ku: '٣ ئۆفەری تایبەت ✨',
+                  ),
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFFE4D27D),
@@ -1376,9 +1568,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
               final cards = [
                 // 1 Month: 5,000 IQD
                 _buildPricingOptionCard(
-                  title: '١ مانگ',
-                  price: '٥,٠٠٠ د.ع',
-                  period: '٣٠ ڕۆژ',
+                  title: _l(lang, en: '1 Month', ar: 'شهر واحد', ku: '١ مانگ'),
+                  price: _l(
+                    lang,
+                    en: '5,000 IQD',
+                    ar: '5,000 د.ع',
+                    ku: '٥,٠٠٠ د.ع',
+                  ),
+                  period: _l(lang, en: '30 Days', ar: '30 يوماً', ku: '٣٠ ڕۆژ'),
                   isSelected:
                       _selectedPlan == SubscriptionPlanType.premiumMonthly,
                   isDark: isDark,
@@ -1391,13 +1588,23 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                 ),
                 // 3 Months: 12,000 IQD
                 _buildPricingOptionCard(
-                  title: '٣ مانگ',
-                  price: '١٢,٠٠٠ د.ع',
-                  period: '٩٠ ڕۆژ',
+                  title: _l(lang, en: '3 Months', ar: '3 أشهر', ku: '٣ مانگ'),
+                  price: _l(
+                    lang,
+                    en: '12,000 IQD',
+                    ar: '12,000 د.ع',
+                    ku: '١٢,٠٠٠ د.ع',
+                  ),
+                  period: _l(lang, en: '90 Days', ar: '90 يوماً', ku: '٩٠ ڕۆژ'),
                   isSelected:
                       _selectedPlan == SubscriptionPlanType.premiumQuarterly,
                   isDark: isDark,
-                  badge: 'داشکاندن',
+                  badge: _l(
+                    lang,
+                    en: 'Discount',
+                    ar: 'خصم',
+                    ku: 'داشکاندن',
+                  ),
                   onTap: () {
                     setState(() {
                       _selectedPlan = SubscriptionPlanType.premiumQuarterly;
@@ -1406,13 +1613,28 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                 ),
                 // 9 Months: 40,000 IQD
                 _buildPricingOptionCard(
-                  title: '٩ مانگ',
-                  price: '٤٠,٠٠٠ د.ع',
-                  period: 'ساڵی خوێندن',
+                  title: _l(lang, en: '9 Months', ar: '9 أشهر', ku: '٩ مانگ'),
+                  price: _l(
+                    lang,
+                    en: '40,000 IQD',
+                    ar: '40,000 د.ع',
+                    ku: '٤٠,٠٠٠ د.ع',
+                  ),
+                  period: _l(
+                    lang,
+                    en: 'Academic Year',
+                    ar: 'السنة الدراسية',
+                    ku: 'ساڵی خوێندن',
+                  ),
                   isSelected:
                       _selectedPlan == SubscriptionPlanType.premiumYearly,
                   isDark: isDark,
-                  badge: 'باشترین ⭐',
+                  badge: _l(
+                    lang,
+                    en: 'Best Value ⭐',
+                    ar: 'الأفضل ⭐',
+                    ku: 'باشترین ⭐',
+                  ),
                   onTap: () {
                     setState(() {
                       _selectedPlan = SubscriptionPlanType.premiumYearly;
@@ -1581,14 +1803,18 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
 
           // Provider Cards Grid
           ...PaymentProviderOption.values.map(
-            (provider) => _buildProviderOptionTile(provider, isDark),
+            (provider) => _buildProviderOptionTile(provider, lang, isDark),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildProviderOptionTile(PaymentProviderOption provider, bool isDark) {
+  Widget _buildProviderOptionTile(
+    PaymentProviderOption provider,
+    LanguageProvider lang,
+    bool isDark,
+  ) {
     final isSelected = _selectedProvider == provider;
     final brandColor = Color(provider.primaryColorHex);
 
@@ -1638,22 +1864,25 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    provider.kurdishName,
+                    lang.isEnglish
+                        ? provider.englishName
+                        : provider.kurdishName,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: isDark ? Colors.white : ZankoColors.textPrimary,
                     ),
                   ),
-                  Text(
-                    provider.englishName,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? Colors.white60
-                          : ZankoColors.textSecondary,
+                  if (!lang.isEnglish)
+                    Text(
+                      provider.englishName,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark
+                            ? Colors.white60
+                            : ZankoColors.textSecondary,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -1758,7 +1987,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                 _verificationPollTimer?.cancel();
               });
             },
-            child: const Text('پاشگەزبوونەوە لە پارەدان'),
+            child: Text(
+              _l(
+                lang,
+                en: 'Cancel Payment',
+                ar: 'إلغاء الدفع',
+                ku: 'پاشگەزبوونەوە لە پارەدان',
+              ),
+            ),
           ),
         ],
       );
@@ -1791,7 +2027,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'نوێکردنەوە بۆ پرێمیۆم (${_selectedPlan.priceIqd == 5000 ? "٥,٠٠٠" : (_selectedPlan.priceIqd == 12000 ? "١٢,٠٠٠" : "٤٠,٠٠٠")} دینار)',
+                        _l(
+                          lang,
+                          en: 'Upgrade to Premium (${_selectedPlan.priceIqd == 5000 ? "5,000" : (_selectedPlan.priceIqd == 12000 ? "12,000" : "40,000")} IQD)',
+                          ar: 'الترقية إلى بريميوم (${_selectedPlan.priceIqd == 5000 ? "5,000" : (_selectedPlan.priceIqd == 12000 ? "12,000" : "40,000")} د.ع)',
+                          ku: 'نوێکردنەوە بۆ پرێمیۆم (${_selectedPlan.priceIqd == 5000 ? "٥,٠٠٠" : (_selectedPlan.priceIqd == 12000 ? "١٢,٠٠٠" : "٤٠,٠٠٠")} دینار)',
+                        ),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -1818,9 +2059,14 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen> {
               size: 18,
               color: const Color(0xFF10B981),
             ),
-            label: const Text(
-              'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            label: Text(
+              _l(
+                lang,
+                en: 'Direct Request via (FastPay / FIB / ZainCash)',
+                ar: 'طلب مباشر عبر (FastPay / FIB / ZainCash)',
+                ku: 'داواکردنی ڕاستەوخۆ بە (FastPay / FIB / ZainCash)',
+              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             onPressed: () => VipUpgradeSheet.show(context),
           ),

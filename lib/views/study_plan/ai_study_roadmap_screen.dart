@@ -335,17 +335,7 @@ class _AiStudyRoadmapScreenState extends State<AiStudyRoadmapScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [
-                  const Color(0xFF0F172A),
-                  ZankoColors.darkCardSecondary,
-                  const Color(0xFF064E3B).withValues(alpha: 0.4),
-                ]
-              : [Colors.white, const Color(0xFFF0FDF4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark

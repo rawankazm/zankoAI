@@ -351,14 +351,18 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        '${lang.translate('set_exam_date')}: $examTitle',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: isDark
-                              ? Colors.white
-                              : ZankoColors.textPrimary,
+                      Expanded(
+                        child: Text(
+                          '${lang.translate('set_exam_date')}: $examTitle',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? Colors.white
+                                : ZankoColors.textPrimary,
+                          ),
                         ),
                       ),
                     ],
@@ -643,8 +647,15 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
 
-    String statusText = lang.translate('not_set');
-    String dateFormatted = lang.translate('not_set');
+    final notSetText = lang.isEnglish
+        ? 'Not set'
+        : (lang.isArabic ? 'غير محدد' : 'دیاری نەکراوە');
+    final endedText = lang.isEnglish
+        ? 'Ended'
+        : (lang.isArabic ? 'انتهى' : 'تەواوبووە');
+
+    String statusText = notSetText;
+    String dateFormatted = notSetText;
     Color badgeBg = isDark ? Colors.white10 : Colors.grey.shade100;
     Color badgeFg = isDark ? Colors.grey[400]! : Colors.grey.shade600;
 
@@ -655,7 +666,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       final diff = targetStart.difference(todayStart).inDays;
 
       if (diff < 0) {
-        statusText = lang.translate('exam_ended');
+        statusText = endedText;
         badgeBg = isDark ? Colors.white10 : Colors.grey.shade200;
         badgeFg = Colors.grey;
       } else if (diff == 0) {
@@ -699,6 +710,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
                   padding: const EdgeInsets.all(7),
@@ -708,19 +720,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                   ),
                   child: appIcon(icon, size: 16, color: accentColor),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : ZankoColors.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
                 HugeIcon(
                   icon: HugeIcons.strokeRoundedPencilEdit02,
                   size: 16,
@@ -729,6 +728,17 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ],
             ),
             const SizedBox(height: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: isDark ? Colors.white : ZankoColors.textPrimary,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
             Text(
               dateFormatted,
               style: TextStyle(
@@ -759,8 +769,217 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     );
   }
 
-  Widget _buildAiToolCard({
-    required BuildContext context,
+  void _showCourseToolsMenu(
+    BuildContext context,
+    bool isDark,
+    LanguageProvider lang,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetCtx) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(sheetCtx).padding.bottom + 20,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? ZankoColors.darkCard : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: widget.themeColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: HugeIcon(
+                      icon: HugeIcons.strokeRoundedAiMagic,
+                      color: widget.themeColor,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          lang.translate('ai_study_tools'),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: isDark
+                                ? Colors.white
+                                : ZankoColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          widget.courseTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ZankoColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(sheetCtx),
+                    icon: Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      color: isDark ? Colors.white30 : Colors.grey[400],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _buildMenuToolTile(
+                title: lang.translate('ai_explain_course'),
+                subtitle: lang.isEnglish
+                    ? 'Ask the AI Tutor to explain this course'
+                    : (lang.isArabic
+                          ? 'اطلب من المعلم الذكي شرح هذه المادة'
+                          : 'وانەبێژی AI بۆ ڕوونکردنەوەی ئەم وانەیە'),
+                icon: HugeIcons.strokeRoundedTeacher,
+                color: ZankoColors.primary,
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => AiTeacherChatScreen(
+                        initialPrompt:
+                            'تکایە بە شێوازێکی زانستی و ڕوون سەرجەم چەمکە سەرەکییەکانی وانەی (${widget.courseTitle})م بۆ شیبکەرەوە بە کوردی.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMenuToolTile(
+                title: lang.translate('generate_quiz_btn'),
+                subtitle: lang.isEnglish
+                    ? 'Create 5 practice quiz questions'
+                    : (lang.isArabic
+                          ? 'إنشاء ٥ أسئلة اختبار تدريبية'
+                          : 'دروستکردنی ٥ پرسیاری تاقیکردنەوە'),
+                icon: HugeIcons.strokeRoundedNote01,
+                color: const Color(0xFF10B981),
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => AiTeacherChatScreen(
+                        initialPrompt:
+                            'تکایە ٥ پرسیاری هەڵبژاردن (Multiple Choice Quiz) لەسەر وانەی (${widget.courseTitle}) دابنێ لەگەڵ وەڵامە راستەکان و ڕوونکردنەوەی کورت بە کوردی.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMenuToolTile(
+                title: lang.translate('key_concepts_btn'),
+                subtitle: lang.isEnglish
+                    ? 'Summary of key laws, formulas & terms'
+                    : (lang.isArabic
+                          ? 'ملخص القوانين والمفاهيم الأساسية'
+                          : 'پوختەی یاسا، فۆرمولا و پێناسە گرنگەکان'),
+                icon: HugeIcons.strokeRoundedSparkles,
+                color: const Color(0xFFF59E0B),
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => AiTeacherChatScreen(
+                        initialPrompt:
+                            'گرنگترین فۆرمولا، یاسا و پێناسە سەرەکییەکانی وانەی (${widget.courseTitle}) لە شێوازی پوختەی کورت بە خاڵ بۆم ڕیزبکە.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMenuToolTile(
+                title: lang.isEnglish
+                    ? 'Record Lecture (AI Audio)'
+                    : (lang.isArabic
+                          ? 'تسجيل المحاضرة (AI Audio)'
+                          : 'تۆمارکردنی وانەی مامۆستا (AI Audio)'),
+                subtitle: lang.isEnglish
+                    ? 'Extract transcript, summary, flashcards & quiz'
+                    : (lang.isArabic
+                          ? 'استخراج النص والملخص والبطاقات والاختبار'
+                          : 'دەرهێنانی دەق، پوختە، فلاشکارت و کویز'),
+                icon: HugeIcons.strokeRoundedMic01,
+                color: const Color(0xFF035EC2),
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => TeacherLectureRecorderScreen(
+                        courseId: widget.courseTitle,
+                        courseTitle: widget.courseTitle,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMenuToolTile(
+                title: lang.translate('upload_lecture_btn'),
+                subtitle: lang.isEnglish
+                    ? 'Add a PDF slide or lecture file'
+                    : (lang.isArabic
+                          ? 'إضافة ملف PDF أو شرائح المحاضرة'
+                          : 'زیادکردنی فایلی PDF یان سلایدی وانە'),
+                icon: HugeIcons.strokeRoundedCloudUpload,
+                color: const Color(0xFFFF3B30),
+                isDark: isDark,
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _uploadPdfLecture();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMenuToolTile({
     required String title,
     required String subtitle,
     required dynamic icon,
@@ -768,61 +987,54 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    return Expanded(
-      child: GestureDetector(
+    return Material(
+      color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isDark ? ZankoColors.darkCard : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : const Color(0xFFF1F5F9),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black26
-                    : Colors.black.withValues(alpha: 0.03),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: appIcon(icon, size: 18, color: color),
+                child: Center(child: appIcon(icon, size: 20, color: color)),
               ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : ZankoColors.textPrimary,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : ZankoColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: ZankoColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: ZankoColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: isDark ? Colors.white30 : Colors.grey[400],
               ),
             ],
           ),
@@ -896,33 +1108,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // Quick Action: AI Tutor Chat
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(
-                            builder: (context) => AiTeacherChatScreen(
-                              initialPrompt:
-                                  'سڵاو! من خوێندکارم و دەمەوێت لە بابەتی (${widget.courseTitle}) یارمەتیم بدەیت و بەشێوازێکی سادە و زانستی بۆم ڕوون بکەیتەوە.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: widget.themeColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: widget.themeColor.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedAiBrain01,
-                          color: widget.themeColor,
-                          size: 20,
-                        ),
+                    // Course Tools Menu Button
+                    GlassButton(
+                      onTap: () => _showCourseToolsMenu(context, isDark, lang),
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedMoreHorizontal,
+                        color: isDark ? Colors.white : ZankoColors.textPrimary,
+                        size: 20,
                       ),
                     ),
                   ],
@@ -940,19 +1132,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? [
-                              widget.themeColor.withValues(alpha: 0.25),
-                              ZankoColors.darkCard,
-                            ]
-                          : [
-                              widget.themeColor.withValues(alpha: 0.12),
-                              Colors.white,
-                            ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: isDark
+                        ? ZankoColors.darkCard
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: widget.themeColor.withValues(
@@ -976,12 +1158,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             width: 54,
                             height: 54,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  widget.themeColor,
-                                  widget.themeColor.withValues(alpha: 0.75),
-                                ],
-                              ),
+                              color: widget.themeColor,
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
@@ -1139,7 +1316,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          lang.translate('exam_countdown_title'),
+                          lang.translate('exam_countdown'),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -1217,192 +1394,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
             const SliverToBoxAdapter(child: SizedBox(height: 18)),
 
-            // AI Study Superpowers Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        HugeIcon(
-                          icon: HugeIcons.strokeRoundedAiMagic,
-                          size: 18,
-                          color: const Color(0xFFAF52DE),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          lang.translate('ai_study_tools'),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: isDark
-                                ? Colors.white
-                                : ZankoColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        _buildAiToolCard(
-                          context: context,
-                          title: lang.translate('ai_explain_course'),
-                          subtitle: 'وانەبێژی AI',
-                          icon: HugeIcons.strokeRoundedTeacher,
-                          color: ZankoColors.primary,
-                          isDark: isDark,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              CupertinoPageRoute(
-                                builder: (context) => AiTeacherChatScreen(
-                                  initialPrompt:
-                                      'تکایە بە شێوازێکی زانستی و ڕوون سەرجەم چەمکە سەرەکییەکانی وانەی (${widget.courseTitle})م بۆ شیبکەرەوە بە کوردی.',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        _buildAiToolCard(
-                          context: context,
-                          title: lang.translate('generate_quiz_btn'),
-                          subtitle: 'تاقیکردنەوە',
-                          icon: HugeIcons.strokeRoundedNote01,
-                          color: ZankoColors.success,
-                          isDark: isDark,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              CupertinoPageRoute(
-                                builder: (context) => AiTeacherChatScreen(
-                                  initialPrompt:
-                                      'تکایە ٥ پرسیاری هەڵبژاردن (Multiple Choice Quiz) لەسەر وانەی (${widget.courseTitle}) دابنێ لەگەڵ وەڵامە راستەکان و ڕوونکردنەوەی کورت بە کوردی.',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        _buildAiToolCard(
-                          context: context,
-                          title: lang.translate('key_concepts_btn'),
-                          subtitle: 'کورتەی یاسا',
-                          icon: HugeIcons.strokeRoundedSparkles,
-                          color: const Color(0xFFF59E0B),
-                          isDark: isDark,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              CupertinoPageRoute(
-                                builder: (context) => AiTeacherChatScreen(
-                                  initialPrompt:
-                                      'گرنگترین فۆرمولا، یاسا و پێناسە سەرەکییەکانی وانەی (${widget.courseTitle}) لە شێوازی پوختەی کورت بە خاڵ بۆم ڕیزبکە.',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-            // AI Lecture Recorder Banner for Teachers & Students
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      CupertinoPageRoute(
-                        builder: (_) => TeacherLectureRecorderScreen(
-                          courseId: widget.courseTitle,
-                          courseTitle: widget.courseTitle,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF035EC2), Color(0xFF1E88E5)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(
-                            0xFF035EC2,
-                          ).withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedMic01,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'تۆمارکردنی وانەی مامۆستا (AI Audio)',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'دەرهێنانی دەق، پوختە، فلاشکارت و کویز',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: Colors.white70,
-                          size: 14,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
             // Lectures & PDF Documents Header
             SliverToBoxAdapter(
               child: Padding(
@@ -1439,12 +1430,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              ZankoColors.primary,
-                              ZankoColors.primary.withValues(alpha: 0.8),
-                            ],
-                          ),
+                          color: ZankoColors.primary,
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(

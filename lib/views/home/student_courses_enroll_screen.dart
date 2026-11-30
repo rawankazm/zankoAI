@@ -95,15 +95,7 @@ class _StudentCoursesEnrollScreenState
         appBar: AppBar(
           title: Text(t('course_enrollment'), style: const TextStyle()),
           centerTitle: true,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF1565C0), Color(0xFF1E88E5)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-          ),
+          backgroundColor: const Color(0xFF1565C0),
           foregroundColor: Colors.white,
         ),
         body: ListView.builder(

@@ -173,6 +173,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     }
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   String _getSkipLabel(AppLanguage lang) {
     switch (lang) {
       case AppLanguage.kurdish:
@@ -238,9 +245,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const Text(
-                  'زمان هەڵبژێرە / Select Language',
-                  style: TextStyle(
+                Text(
+                  _l(
+                    langProvider,
+                    en: 'Select Language',
+                    ar: 'اختر اللغة',
+                    ku: 'زمان هەڵبژێرە',
+                  ),
+                  style: const TextStyle(
                     fontFamily: 'K24KurdishBold',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -610,14 +622,7 @@ class _OnboardPageView extends StatelessWidget {
                     height: maxIllustrationH * 0.95,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          const Color(0xFF168DFF).withValues(alpha: 0.12),
-                          const Color(0xFF0A63D8).withValues(alpha: 0.03),
-                          Colors.transparent,
-                        ],
-                        radius: 0.7,
-                      ),
+                      color: const Color(0xFF168DFF).withValues(alpha: 0.08),
                     ),
                   ),
 
@@ -870,11 +875,7 @@ class _AnimatedNextButtonState extends State<_AnimatedNextButton>
       curve: Curves.easeOutCubic,
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF168DFF), Color(0xFF0A63D8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: const Color(0xFF0A63D8),
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
@@ -950,17 +951,8 @@ class _AcademicBackgroundPatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 1. Soft atmospheric gradient background
-    final bgPaint = Paint()
-      ..shader = const RadialGradient(
-        center: Alignment(0.0, -0.3),
-        radius: 0.95,
-        colors: [
-          Color(0xFFE8F2FF),
-          Color(0xFFF1F6FD),
-          Color(0xFFF8FAFD),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    // 1. Soft solid background
+    final bgPaint = Paint()..color = const Color(0xFFF1F6FD);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
     // 2. Micro Dot Grid Matrix (Academic/Tech graph pattern)

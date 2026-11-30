@@ -78,6 +78,13 @@ class _RegisterScreenState extends State<RegisterScreen>
     super.dispose();
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   Future<void> _pickImage() async {
     try {
       final picker = ImagePicker();
@@ -95,8 +102,18 @@ class _RegisterScreenState extends State<RegisterScreen>
       }
     } catch (e) {
       if (mounted) {
+        final lang = Provider.of<LanguageProvider>(context, listen: false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('نەتوانرا وێنەکە دیاریبکرێت.')),
+          SnackBar(
+            content: Text(
+              _l(
+                lang,
+                en: 'Could not select image.',
+                ar: 'تعذر اختيار الصورة.',
+                ku: 'نەتوانرا وێنەکە دیاریبکرێت.',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -146,16 +163,28 @@ class _RegisterScreenState extends State<RegisterScreen>
   Future<void> _submitRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
+
     if (!_agreedToTerms) {
       setState(() {
-        _errorMessage = 'تکایە سەرەتا ڕەزامەند بە لەسەر مەرج و ڕێنماییەکان.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Please agree to the terms and conditions first.',
+          ar: 'يرجى الموافقة على الشروط والأحكام أولاً.',
+          ku: 'تکایە سەرەتا ڕەزامەند بە لەسەر مەرج و ڕێنماییەکان.',
+        );
       });
       return;
     }
 
     if (_passwordController.text != _confirmPasswordController.text) {
       setState(() {
-        _errorMessage = 'وشەی نهێنی و دووبارەکردنەوەی یەکناگرنەوە.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Passwords do not match.',
+          ar: 'كلمتا المرور غير متطابقتين.',
+          ku: 'وشەی نهێنی و دووبارەکردنەوەی یەکناگرنەوە.',
+        );
       });
       return;
     }
@@ -166,7 +195,6 @@ class _RegisterScreenState extends State<RegisterScreen>
     });
 
     final authService = Provider.of<AuthService>(context, listen: false);
-    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
     bool success = false;
 
     try {
@@ -183,43 +211,88 @@ class _RegisterScreenState extends State<RegisterScreen>
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       success = false;
-      _errorMessage = 'پڕۆسەکە کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.';
+      _errorMessage = _l(
+        langProvider,
+        en: 'The request timed out. Please check your internet connection.',
+        ar: 'انتهت مهلة الطلب. يرجى التحقق من اتصالك بالإنترنت.',
+        ku: 'پڕۆسەکە کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.',
+      );
     } catch (e) {
       success = false;
       final errStr = e.toString().toLowerCase();
       if (errStr.contains('ip-limit-exceeded') ||
           errStr.contains('٣ ناونیشانی ip') ||
           errStr.contains('ip limit')) {
-        _errorMessage =
-            '⛔ ناتوانیت لە زیاتر لە ٣ ناونیشانی IP جیاواز ئەکاونت دروست بکەیت یان بەکاربهێنیت.';
+        _errorMessage = _l(
+          langProvider,
+          en: '⛔ You cannot create or use an account from more than 3 different IP addresses.',
+          ar: '⛔ لا يمكنك إنشاء أو استخدام حساب من أكثر من 3 عناوين IP مختلفة.',
+          ku: '⛔ ناتوانیت لە زیاتر لە ٣ ناونیشانی IP جیاواز ئەکاونت دروست بکەیت یان بەکاربهێنیت.',
+        );
       } else if (errStr.contains('already registered') ||
           errStr.contains('user already exists') ||
           errStr.contains('email-already-in-use')) {
-        _errorMessage =
-            'ئەم ئیمەیڵە پێشتر تۆمار کراوە. تکایە چوونەژوورەوە بکە.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'This email is already registered. Please sign in.',
+          ar: 'هذا البريد الإلكتروني مسجل بالفعل. يرجى تسجيل الدخول.',
+          ku: 'ئەم ئیمەیڵە پێشتر تۆمار کراوە. تکایە چوونەژوورەوە بکە.',
+        );
       } else if (errStr.contains('weak-password') ||
           errStr.contains('password should be at least')) {
-        _errorMessage = 'وشەی نهێنی زۆر لاوازە (لانی کەم ٦ پیت).';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Password is too weak (at least 6 characters).',
+          ar: 'كلمة المرور ضعيفة جداً (6 أحرف على الأقل).',
+          ku: 'وشەی نهێنی زۆر لاوازە (لانی کەم ٦ پیت).',
+        );
       } else if (errStr.contains('invalid-email') ||
           errStr.contains('invalid email')) {
-        _errorMessage = 'ئیمەیڵەکە شێوازێکی دروستی نییە.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Invalid email format.',
+          ar: 'تنسيق البريد الإلكتروني غير صالح.',
+          ku: 'ئیمەیڵەکە شێوازێکی دروستی نییە.',
+        );
       } else if (errStr.contains('email not confirmed')) {
-        _errorMessage =
-            'ئیمەیڵەکەت دروست بوو! تکایە لە شاشەی Login بچۆ ژوورەوە.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Your account was created! Please sign in on the Login screen.',
+          ar: 'تم إنشاء حسابك! يرجى تسجيل الدخول من شاشة تسجيل الدخول.',
+          ku: 'ئیمەیڵەکەت دروست بوو! تکایە لە شاشەی Login بچۆ ژوورەوە.',
+        );
       } else if (errStr.contains('email_provider_disabled') ||
           errStr.contains('signups are disabled') ||
           errStr.contains('logins are disabled')) {
-        _errorMessage =
-            'بژاردەی ئیمەیڵ لە سێرڤەر (Supabase) ناچالاکە. تکایە لە Authentication > Providers بەشی Email چالاک بکە.';
+        _errorMessage = _l(
+          langProvider,
+          en: 'Email sign-up is currently disabled on the server.',
+          ar: 'التسجيل بالبريد الإلكتروني معطل حالياً على الخادم.',
+          ku: 'بژاردەی ئیمەیڵ لە سێرڤەر (Supabase) ناچالاکە. تکایە لە Authentication > Providers بەشی Email چالاک بکە.',
+        );
       } else {
-        _errorMessage =
-            'هەڵەیەک ڕوویدا: ${e.toString().replaceAll('Exception: ', '').replaceAll('AuthException: ', '').replaceAll('AuthApiException: ', '')}';
+        final cleanErr = e
+            .toString()
+            .replaceAll('Exception: ', '')
+            .replaceAll('AuthException: ', '')
+            .replaceAll('AuthApiException: ', '');
+        _errorMessage = _l(
+          langProvider,
+          en: 'An error occurred: $cleanErr',
+          ar: 'حدث خطأ: $cleanErr',
+          ku: 'هەڵەیەک ڕوویدا: $cleanErr',
+        );
       }
     } finally {
       if (mounted && !success) {
         setState(() {
           _isLoading = false;
-          _errorMessage ??= 'تۆمارکردن سەرکەوتوو نەبوو.';
+          _errorMessage ??= _l(
+            langProvider,
+            en: 'Registration failed.',
+            ar: 'فشل التسجيل.',
+            ku: 'تۆمارکردن سەرکەوتوو نەبوو.',
+          );
         });
       }
     }
@@ -271,7 +344,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                 children: [
                   // Title & Subtitle
                   Text(
-                    'دروستکردنی هەژماری نوێ',
+                    _l(
+                      langProvider,
+                      en: 'Create New Account',
+                      ar: 'إنشاء حساب جديد',
+                      ku: 'دروستکردنی هەژماری نوێ',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,
@@ -281,7 +359,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'بەخێر بێیت بۆ ZankoAI - فۆڕمی تۆمارکردن پڕ بکەرەوە',
+                    _l(
+                      langProvider,
+                      en: 'Welcome to ZankoAI - Fill in the registration form',
+                      ar: 'مرحباً بك في ZankoAI - املأ نموذج التسجيل',
+                      ku: 'بەخێر بێیت بۆ ZankoAI - فۆڕمی تۆمارکردن پڕ بکەرەوە',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -421,10 +504,20 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
-                                  return 'تکایە ناوی تەواوت بنووسە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please enter your full name',
+                                    ar: 'يرجى إدخال اسمك الكامل',
+                                    ku: 'تکایە ناوی تەواوت بنووسە',
+                                  );
                                 }
                                 if (val.trim().length < 2) {
-                                  return 'ناو پێویستە لانی کەم ٢ پیت بێت';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Name must be at least 2 characters',
+                                    ar: 'يجب أن يتكون الاسم من حرفين على الأقل',
+                                    ku: 'ناو پێویستە لانی کەم ٢ پیت بێت',
+                                  );
                                 }
                                 return null;
                               },
@@ -438,7 +531,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                               onTap: _selectUniversity,
                               decoration: InputDecoration(
                                 labelText: t('select_university'),
-                                hintText: 'کلیک بکە بۆ هەڵبژاردنی زانکۆ...',
+                                hintText: _l(
+                                  langProvider,
+                                  en: 'Tap to select university...',
+                                  ar: 'انقر لاختيار الجامعة...',
+                                  ku: 'کلیک بکە بۆ هەڵبژاردنی زانکۆ...',
+                                ),
                                 prefixIcon: const Icon(Icons.school_outlined),
                                 suffixIcon: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -466,7 +564,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
-                                  return 'تکایە زانکۆ یان پەیمانگە دیاریبکە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please select your university or institute',
+                                    ar: 'يرجى اختيار الجامعة أو المعهد',
+                                    ku: 'تکایە زانکۆ یان پەیمانگە دیاریبکە',
+                                  );
                                 }
                                 return null;
                               },
@@ -481,8 +584,18 @@ class _RegisterScreenState extends State<RegisterScreen>
                               decoration: InputDecoration(
                                 labelText: t('select_department'),
                                 hintText: _universityController.text.isEmpty
-                                    ? 'سەرەتا زانکۆ دیاریبکە یان کلیک بکە...'
-                                    : 'کلیک بکە بۆ دیاریکردنی بەشی زانستی...',
+                                    ? _l(
+                                        langProvider,
+                                        en: 'Select university first or tap...',
+                                        ar: 'اختر الجامعة أولاً أو انقر...',
+                                        ku: 'سەرەتا زانکۆ دیاریبکە یان کلیک بکە...',
+                                      )
+                                    : _l(
+                                        langProvider,
+                                        en: 'Tap to select department...',
+                                        ar: 'انقر لاختيار القسم العلمي...',
+                                        ku: 'کلیک بکە بۆ دیاریکردنی بەشی زانستی...',
+                                      ),
                                 prefixIcon: const Icon(
                                   Icons.account_tree_outlined,
                                 ),
@@ -511,7 +624,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
-                                  return 'تکایە بەش یان پسپۆڕی دیاریبکە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please select your department or major',
+                                    ar: 'يرجى اختيار القسم أو التخصص',
+                                    ku: 'تکایە بەش یان پسپۆڕی دیاریبکە',
+                                  );
                                 }
                                 return null;
                               },
@@ -559,13 +677,23 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
-                                  return 'تکایە ئیمەیڵ بنووسە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please enter your email',
+                                    ar: 'يرجى إدخال بريدك الإلكتروني',
+                                    ku: 'تکایە ئیمەیڵ بنووسە',
+                                  );
                                 }
                                 final emailRegex = RegExp(
                                   r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
                                 );
                                 if (!emailRegex.hasMatch(val.trim())) {
-                                  return 'تکایە ئیمەیڵێکی دروست بنووسە (نموونە: student@zanko.edu)';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please enter a valid email (e.g. student@zanko.edu)',
+                                    ar: 'يرجى إدخال بريد إلكتروني صالح (مثال: student@zanko.edu)',
+                                    ku: 'تکایە ئیمەیڵێکی دروست بنووسە (نموونە: student@zanko.edu)',
+                                  );
                                 }
                                 return null;
                               },
@@ -596,10 +724,20 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.isEmpty) {
-                                  return 'تکایە وشەی نهێنی بنووسە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please enter your password',
+                                    ar: 'يرجى إدخال كلمة المرور',
+                                    ku: 'تکایە وشەی نهێنی بنووسە',
+                                  );
                                 }
                                 if (val.length < 6) {
-                                  return 'وشەی نهێنی پێویستە لانی کەم ٦ پیت بێت';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Password must be at least 6 characters',
+                                    ar: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
+                                    ku: 'وشەی نهێنی پێویستە لانی کەم ٦ پیت بێت',
+                                  );
                                 }
                                 return null;
                               },
@@ -633,10 +771,20 @@ class _RegisterScreenState extends State<RegisterScreen>
                               ),
                               validator: (val) {
                                 if (val == null || val.isEmpty) {
-                                  return 'تکایە وشەی نهێنی دووبارە بکەرەوە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Please confirm your password',
+                                    ar: 'يرجى تأكيد كلمة المرور',
+                                    ku: 'تکایە وشەی نهێنی دووبارە بکەرەوە',
+                                  );
                                 }
                                 if (val != _passwordController.text) {
-                                  return 'وشەی نهێنی یەکناگرێتەوە';
+                                  return _l(
+                                    langProvider,
+                                    en: 'Passwords do not match',
+                                    ar: 'كلمة المرور غير متطابقة',
+                                    ku: 'وشەی نهێنی یەکناگرێتەوە',
+                                  );
                                 }
                                 return null;
                               },
@@ -698,9 +846,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                                           strokeWidth: 2.5,
                                         ),
                                       )
-                                    : const Text(
-                                        'تۆمارکردن',
-                                        style: TextStyle(
+                                    : Text(
+                                        _l(
+                                          langProvider,
+                                          en: 'Register',
+                                          ar: 'تسجيل',
+                                          ku: 'تۆمارکردن',
+                                        ),
+                                        style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -714,7 +867,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'هەژمارت هەیە؟ ',
+                                  _l(
+                                    langProvider,
+                                    en: 'Already have an account? ',
+                                    ar: 'لديك حساب بالفعل؟ ',
+                                    ku: 'هەژمارت هەیە؟ ',
+                                  ),
                                   style: TextStyle(
                                     color: theme.colorScheme.onSurface
                                         .withValues(alpha: 0.7),
@@ -731,7 +889,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                                     );
                                   },
                                   child: Text(
-                                    'چوونەژوورەوە',
+                                    _l(
+                                      langProvider,
+                                      en: 'Sign In',
+                                      ar: 'تسجيل الدخول',
+                                      ku: 'چوونەژوورەوە',
+                                    ),
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: theme.colorScheme.primary,

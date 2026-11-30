@@ -82,6 +82,16 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
     super.dispose();
   }
 
+  LanguageProvider get _lang =>
+      Provider.of<LanguageProvider>(context, listen: false);
+
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   // ─── PDF Picker ─────────────────────────────────────────────────────────────
   Future<void> _pickPdfFile() async {
     try {
@@ -94,6 +104,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         });
 
         if (mounted) {
+          final lang = _lang;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Row(
@@ -106,7 +117,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'فایلی $_pdfFileName بە سەرکەوتوویی بارکرا [${parsed.typeDisplayName}] 📄',
+                      _l(
+                        lang,
+                        en: 'File $_pdfFileName uploaded successfully [${parsed.typeDisplayName}] 📄',
+                        ar: 'تم رفع الملف $_pdfFileName بنجاح [${parsed.typeDisplayName}] 📄',
+                        ku: 'فایلی $_pdfFileName بە سەرکەوتوویی بارکرا [${parsed.typeDisplayName}] 📄',
+                      ),
                     ),
                   ),
                 ],
@@ -122,9 +138,17 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final lang = _lang;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('هەڵەیەک ڕوویدا لە بارکردنی فایل: $e'),
+            content: Text(
+              _l(
+                lang,
+                en: 'Error loading file: $e',
+                ar: 'حدث خطأ أثناء تحميل الملف: $e',
+                ku: 'هەڵەیەک ڕوویدا لە بارکردنی فایل: $e',
+              ),
+            ),
             backgroundColor: ZankoColors.error,
           ),
         );
@@ -145,8 +169,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
 
     // Check if free user selected more than 5 questions
     if (_questionCount > 5) {
+      final lang = _lang;
       _showVipExamDialog(
-        'دروستکردنی تاقیکردنەوەی زیاتر لە ٥ پرسیار تایبەتە بە ئەندامانی VIP 👑',
+        _l(
+          lang,
+          en: 'Creating exams with more than 5 questions is exclusive to VIP members 👑',
+          ar: 'إنشاء اختبار بأكثر من ٥ أسئلة حصري لأعضاء VIP 👑',
+          ku: 'دروستکردنی تاقیکردنەوەی زیاتر لە ٥ پرسیار تایبەتە بە ئەندامانی VIP 👑',
+        ),
       );
       return false;
     }
@@ -161,9 +191,17 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
     }
 
     if (count >= 1) {
-      _showVipExamDialog(
-        'بەکارهێنەرانی ئاسایی تەنها دەتوانن ڕۆژانە ١ تاقیکردنەوە بە AI دروست بکەن.\nبۆ دروستکردنی تاقیکردنەوەی بێسنوور هەژمارەکەت بەرزبکەرەوە بۆ VIP 👑',
-      );
+      if (mounted) {
+        final lang = _lang;
+        _showVipExamDialog(
+          _l(
+            lang,
+            en: 'Free users can generate only 1 AI exam per day.\nUpgrade to VIP for unlimited exams 👑',
+            ar: 'يمكن للمستخدمين العاديين إنشاء اختبار ذكي واحد فقط يومياً.\nقم بالترقية إلى VIP لإنشاء اختبارات غير محدودة 👑',
+            ku: 'بەکارهێنەرانی ئاسایی تەنها دەتوانن ڕۆژانە ١ تاقیکردنەوە بە AI دروست بکەن.\nبۆ دروستکردنی تاقیکردنەوەی بێسنوور هەژمارەکەت بەرزبکەرەوە بۆ VIP 👑',
+          ),
+        );
+      }
       return false;
     }
 
@@ -173,19 +211,25 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
   }
 
   void _showVipExamDialog(String message) {
+    final lang = _lang;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Row(
+        title: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('👑', style: TextStyle(fontSize: 24)),
-            SizedBox(width: 8),
+            const Text('👑', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'تایبەتمەندی بەشداربووانی VIP',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                _l(
+                  lang,
+                  en: 'VIP Member Feature',
+                  ar: 'ميزة أعضاء VIP',
+                  ku: 'تایبەتمەندی بەشداربووانی VIP',
+                ),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -215,7 +259,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'بە تەنها ٥,٠٠٠ د.ع بێسنوور تاقیکردنەوە، سێمینار و ڕاپۆرت دروست بکە!',
+                      _l(
+                        lang,
+                        en: 'For only 5,000 IQD, create unlimited exams, seminars, and reports!',
+                        ar: 'بـ ٥,٠٠٠ د.ع فقط أنشئ اختبارات وسيمينارات وتقارير بلا حدود!',
+                        ku: 'بە تەنها ٥,٠٠٠ د.ع بێسنوور تاقیکردنەوە، سێمینار و ڕاپۆرت دروست بکە!',
+                      ),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
@@ -234,9 +283,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               Expanded(
                 child: TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    'دواتر',
-                    style: TextStyle(color: Colors.grey),
+                  child: Text(
+                    _l(lang, en: 'Later', ar: 'لاحقاً', ku: 'دواتر'),
+                    style: const TextStyle(color: Colors.grey),
                   ),
                 ),
               ),
@@ -254,9 +303,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'بوون بە VIP 👑',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Text(
+                    _l(
+                      lang,
+                      en: 'Upgrade to VIP 👑',
+                      ar: 'الترقية إلى VIP 👑',
+                      ku: 'بوون بە VIP 👑',
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -274,19 +328,25 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
 
     if (_inputMode == 'pdf' &&
         (_pdfFileContent == null || _pdfFileName == null)) {
+      final lang = _lang;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Row(
+          content: Row(
             children: [
-              Icon(
+              const Icon(
                 CupertinoIcons.exclamationmark_triangle_fill,
                 color: Colors.white,
                 size: 20,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'تکایە سەرەتا فایلی PDFی وانەکە باربکە یان بپەڕەرەوە بۆ بەشی دەق! 📄',
+                  _l(
+                    lang,
+                    en: 'Please upload a PDF file first or switch to topic input! 📄',
+                    ar: 'يرجى رفع ملف PDF أولاً أو التبديل إلى كتابة الموضوع! 📄',
+                    ku: 'تکایە سەرەتا فایلی PDFی وانەکە باربکە یان بپەڕەرەوە بۆ بەشی دەق! 📄',
+                  ),
                 ),
               ),
             ],
@@ -303,9 +363,17 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
     }
 
     if (_inputMode == 'topic' && courseText.isEmpty && topicText.isEmpty) {
+      final lang = _lang;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('تکایە ناوی وانە یان بابەت بنووسە'),
+          content: Text(
+            _l(
+              lang,
+              en: 'Please enter a course name or topic',
+              ar: 'يرجى كتابة اسم المادة أو الموضوع',
+              ku: 'تکایە ناوی وانە یان بابەت بنووسە',
+            ),
+          ),
           backgroundColor: ZankoColors.warning,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -637,12 +705,13 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
 
   void _exportExamText() {
     if (_activeExam == null) return;
+    final lang = _lang;
 
     final StringBuffer buffer = StringBuffer();
     buffer.writeln('==============================');
     buffer.writeln('ZankoAI - ${_activeExam!.title}');
-    buffer.writeln('وانە: ${_activeExam!.courseName}');
-    buffer.writeln('ماوە: ${_activeExam!.durationMinutes} خولەک');
+    buffer.writeln('${_l(lang, en: 'Course', ar: 'المادة', ku: 'وانە')}: ${_activeExam!.courseName}');
+    buffer.writeln('${_l(lang, en: 'Duration', ar: 'المدة', ku: 'ماوە')}: ${_activeExam!.durationMinutes} ${_l(lang, en: 'min', ar: 'دقيقة', ku: 'خولەک')}');
     buffer.writeln('==============================\n');
 
     for (int i = 0; i < _activeExam!.questions.length; i++) {
@@ -653,14 +722,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
           buffer.writeln('   [ ] $opt');
         }
       } else if (q.type == QuestionType.trueFalse) {
-        buffer.writeln('   [ ] ڕاستە / True');
-        buffer.writeln('   [ ] هەڵەیە / False');
+        buffer.writeln('   [ ] ${_l(lang, en: 'True', ar: 'صحيح', ku: 'ڕاستە / True')}');
+        buffer.writeln('   [ ] ${_l(lang, en: 'False', ar: 'خطأ', ku: 'هەڵەیە / False')}');
       } else if (q.type == QuestionType.fillInBlank) {
-        buffer.writeln('   بۆشایی پڕ بکەرەوە: __________________');
+        buffer.writeln('   ${_l(lang, en: 'Fill in the blank', ar: 'املأ الفراغ', ku: 'بۆشایی پڕ بکەرەوە')}: __________________');
       }
-      buffer.writeln('   وەڵامی ڕاست: ${q.correctAnswer}');
+      buffer.writeln('   ${_l(lang, en: 'Correct Answer', ar: 'الإجابة الصحيحة', ku: 'وەڵامی ڕاست')}: ${q.correctAnswer}');
       if (q.explanation != null && q.explanation!.isNotEmpty) {
-        buffer.writeln('   شیکردنەوە: ${q.explanation}');
+        buffer.writeln('   ${_l(lang, en: 'Explanation', ar: 'الشرح', ku: 'شیکردنەوە')}: ${q.explanation}');
       }
       buffer.writeln();
     }
@@ -673,9 +742,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
-            'تاقیکردنەوەی ئامادەکراو بۆ چاپ',
-            style: TextStyle(fontFamily: 'DroidKufi', fontSize: 16),
+          title: Text(
+            _l(
+              lang,
+              en: 'Printable Exam Sheet',
+              ar: 'الاختبار جاهز للطباعة',
+              ku: 'تاقیکردنەوەی ئامادەکراو بۆ چاپ',
+            ),
+            style: const TextStyle(fontFamily: 'DroidKufi', fontSize: 16),
           ),
           content: SizedBox(
             width: double.maxFinite,
@@ -691,18 +765,23 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: text));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'کۆپیکرا بۆ Clipboard!',
-                      style: TextStyle(fontFamily: 'DroidKufi'),
+                      _l(
+                        lang,
+                        en: 'Copied to Clipboard!',
+                        ar: 'تم النسخ إلى الحافظة!',
+                        ku: 'کۆپیکرا بۆ Clipboard!',
+                      ),
+                      style: const TextStyle(fontFamily: 'DroidKufi'),
                     ),
                   ),
                 );
                 Navigator.pop(ctx);
               },
-              child: const Text(
-                'کۆپیکردن',
-                style: TextStyle(
+              child: Text(
+                _l(lang, en: 'Copy', ar: 'نسخ', ku: 'کۆپیکردن'),
+                style: const TextStyle(
                   fontFamily: 'DroidKufi',
                   fontWeight: FontWeight.bold,
                 ),
@@ -710,9 +789,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
-                'داخستن',
-                style: TextStyle(fontFamily: 'DroidKufi'),
+              child: Text(
+                _l(lang, en: 'Close', ar: 'إغلاق', ku: 'داخستن'),
+                style: const TextStyle(fontFamily: 'DroidKufi'),
               ),
             ),
           ],
@@ -803,7 +882,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
           ),
           body: SafeArea(
             child: _isGenerating
-                ? _buildGeneratingState(isDark)
+                ? _buildGeneratingState(isDark, langProvider)
                 : _activeExam == null
                 ? _buildConfigState(isDark, langProvider)
                 : _examCompleted
@@ -816,21 +895,34 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
   }
 
   void _showExitConfirmDialog(BuildContext context, bool isDark) {
+    final lang = _lang;
     showCupertinoDialog(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('دڵنیایت لە دەرچوون؟'),
-        content: const Text(
-          'ئەگەر لە تاقیکردنەوەکە بێیتەدەرێ، نمرەکەت تۆمار ناکرێت و وەڵامەکانت دەسڕێنەوە.',
+        title: Text(
+          _l(
+            lang,
+            en: 'Are you sure you want to exit?',
+            ar: 'هل أنت متأكد من الخروج؟',
+            ku: 'دڵنیایت لە دەرچوون؟',
+          ),
+        ),
+        content: Text(
+          _l(
+            lang,
+            en: 'If you leave the exam, your score will not be saved and your answers will be cleared.',
+            ar: 'إذا خرجت من الاختبار، لن يتم حفظ درجتك وستُمسح إجاباتك.',
+            ku: 'ئەگەر لە تاقیکردنەوەکە بێیتەدەرێ، نمرەکەت تۆمار ناکرێت و وەڵامەکانت دەسڕێنەوە.',
+          ),
         ),
         actions: [
           CupertinoDialogAction(
-            child: const Text('مانەوە'),
+            child: Text(_l(lang, en: 'Stay', ar: 'البقاء', ku: 'مانەوە')),
             onPressed: () => Navigator.pop(ctx),
           ),
           CupertinoDialogAction(
             isDestructiveAction: true,
-            child: const Text('دەرچوون'),
+            child: Text(_l(lang, en: 'Exit', ar: 'خروج', ku: 'دەرچوون')),
             onPressed: () {
               _examTimer?.cancel();
               Navigator.pop(ctx);
@@ -846,22 +938,28 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
   // 1. CONFIG STATE (سازدانی تاقیکردنەوە لەسەر PDF)
   // ═══════════════════════════════════════════════════════════════════════════
   void _proceedToStep2() {
+    final lang = _lang;
     if (_inputMode == 'pdf') {
       if (_pdfFileContent == null || _pdfFileName == null) {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
+            content: Row(
               children: [
-                Icon(
+                const Icon(
                   CupertinoIcons.exclamationmark_triangle_fill,
                   color: Colors.white,
                   size: 20,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'تکایە سەرەتا فایلی PDF هەڵبژێرە لە مۆبایلەکەت 📄',
+                    _l(
+                      lang,
+                      en: 'Please select a PDF file from your device first 📄',
+                      ar: 'يرجى اختيار ملف PDF من جهازك أولاً 📄',
+                      ku: 'تکایە سەرەتا فایلی PDF هەڵبژێرە لە مۆبایلەکەت 📄',
+                    ),
                   ),
                 ),
               ],
@@ -881,15 +979,24 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         HapticFeedback.heavyImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
+            content: Row(
               children: [
-                Icon(
+                const Icon(
                   CupertinoIcons.exclamationmark_triangle_fill,
                   color: Colors.white,
                   size: 20,
                 ),
-                SizedBox(width: 10),
-                Expanded(child: Text('تکایە ناوی وانە یان کۆرس بنووسە ✍️')),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _l(
+                      lang,
+                      en: 'Please enter a course or subject name ✍️',
+                      ar: 'يرجى كتابة اسم المادة أو المقرر ✍️',
+                      ku: 'تکایە ناوی وانە یان کۆرس بنووسە ✍️',
+                    ),
+                  ),
+                ),
               ],
             ),
             backgroundColor: Colors.orange.shade800,
@@ -906,7 +1013,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
     setState(() => _setupStep = 1);
   }
 
-  Widget _buildStepIndicator(bool isDark) {
+  Widget _buildStepIndicator(bool isDark, LanguageProvider lang) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(12),
@@ -957,18 +1064,10 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           width: 26,
                           height: 26,
                           decoration: BoxDecoration(
-                            gradient: _setupStep == 0
-                                ? LinearGradient(
-                                    colors: [
-                                      ZankoColors.gradientStart,
-                                      ZankoColors.gradientEnd,
-                                    ],
-                                  )
-                                : null,
                             color: _setupStep > 0
                                 ? const Color(0xFF10B981)
                                 : (_setupStep == 0
-                                      ? null
+                                      ? ZankoColors.primary
                                       : (isDark
                                             ? Colors.white12
                                             : const Color(0xFFE2E8F0))),
@@ -982,7 +1081,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                                     color: Colors.white,
                                   )
                                 : Text(
-                                    '١',
+                                    _l(lang, en: '1', ar: '١', ku: '١'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
@@ -1002,7 +1101,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'مەلزەمە',
+                                _l(lang, en: 'Source', ar: 'المصدر', ku: 'مەلزەمە'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: _setupStep == 0
@@ -1021,8 +1120,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                               ),
                               Text(
                                 _pdfFileName != null
-                                    ? 'فایل ئامادەیە'
-                                    : 'دیاریکردن',
+                                    ? _l(lang, en: 'File ready', ar: 'الملف جاهز', ku: 'فایل ئامادەیە')
+                                    : _l(lang, en: 'Select', ar: 'تحديد', ku: 'دیاریکردن'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: _pdfFileName != null
@@ -1071,16 +1170,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           width: 26,
                           height: 26,
                           decoration: BoxDecoration(
-                            gradient: _setupStep == 1
-                                ? LinearGradient(
-                                    colors: [
-                                      ZankoColors.gradientStart,
-                                      ZankoColors.gradientEnd,
-                                    ],
-                                  )
-                                : null,
                             color: _setupStep == 1
-                                ? null
+                                ? ZankoColors.primary
                                 : (isDark
                                       ? Colors.white12
                                       : const Color(0xFFE2E8F0)),
@@ -1088,7 +1179,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           ),
                           child: Center(
                             child: Text(
-                              '٢',
+                              _l(lang, en: '2', ar: '٢', ku: '٢'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -1108,7 +1199,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'ڕێکخستن',
+                                _l(lang, en: 'Settings', ar: 'الإعدادات', ku: 'ڕێکخستن'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: _setupStep == 1
@@ -1126,7 +1217,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'ئاست و دەستپێک',
+                                _l(lang, en: 'Level & Start', ar: 'المستوى والبدء', ku: 'ئاست و دەستپێک'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: _setupStep == 1
@@ -1167,12 +1258,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   widthFactor: _setupStep == 0 ? 0.5 : 1.0,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          ZankoColors.gradientStart,
-                          ZankoColors.gradientEnd,
-                        ],
-                      ),
+                      color: ZankoColors.primary,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -1198,7 +1284,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
           const AdBannerWidget(screenName: 'quiz'),
 
           // Step 1 vs Step 2 Onboarding Indicator
-          _buildStepIndicator(isDark),
+          _buildStepIndicator(isDark, langProvider),
 
           // Render Selected Page (Page 1 or Page 2) with smooth animation
           AnimatedSwitcher(
@@ -1220,11 +1306,11 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             child: _setupStep == 0
                 ? KeyedSubtree(
                     key: const ValueKey<int>(0),
-                    child: _buildPage1Source(isDark, hasPdf),
+                    child: _buildPage1Source(isDark, hasPdf, langProvider),
                   )
                 : KeyedSubtree(
                     key: const ValueKey<int>(1),
-                    child: _buildPage2Settings(isDark, hasPdf),
+                    child: _buildPage2Settings(isDark, hasPdf, langProvider),
                   ),
           ),
         ],
@@ -1235,13 +1321,18 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   // PAGE 1: SOURCE SELECTION (PDF OR TOPIC)
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildPage1Source(bool isDark, bool hasPdf) {
+  Widget _buildPage1Source(bool isDark, bool hasPdf, LanguageProvider lang) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Title & Description
         Text(
-          'سەرچاوەی مەلزەمەکەت دیاریبکە',
+          _l(
+            lang,
+            en: 'Choose Your Study Source',
+            ar: 'اختر مصدر دراستك',
+            ku: 'سەرچاوەی مەلزەمەکەت دیاریبکە',
+          ),
           style: TextStyle(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
@@ -1251,7 +1342,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'فایلی PDF ی وانەکە باربکە یان ناوی کۆرس بنووسە بۆ دروستکردنی پرسیار',
+          _l(
+            lang,
+            en: 'Upload your lecture PDF or enter a course name to generate questions',
+            ar: 'ارفع ملف PDF للمحاضرة أو اكتب اسم المادة لإنشاء الأسئلة',
+            ku: 'فایلی PDF ی وانەکە باربکە یان ناوی کۆرس بنووسە بۆ دروستکردنی پرسیار',
+          ),
           style: TextStyle(
             fontSize: 12.5,
             color: isDark
@@ -1278,7 +1374,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               Expanded(
                 child: _buildSegmentButton(
                   icon: CupertinoIcons.doc_fill,
-                  label: 'فایلی PDF',
+                  label: _l(lang, en: 'PDF File', ar: 'ملف PDF', ku: 'فایلی PDF'),
                   isSelected: _inputMode == 'pdf',
                   isDark: isDark,
                   onTap: () => setState(() => _inputMode = 'pdf'),
@@ -1287,7 +1383,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               Expanded(
                 child: _buildSegmentButton(
                   icon: CupertinoIcons.pencil_outline,
-                  label: 'نووسینی بابەت',
+                  label: _l(lang, en: 'Enter Topic', ar: 'كتابة موضوع', ku: 'نووسینی بابەت'),
                   isSelected: _inputMode == 'topic',
                   isDark: isDark,
                   onTap: () => setState(() => _inputMode = 'topic'),
@@ -1367,9 +1463,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 3),
-                              const Text(
-                                'مەلزەمەکە شیکارکرا و ئامادەیە ✅',
-                                style: TextStyle(
+                              Text(
+                                _l(
+                                  lang,
+                                  en: 'Document analyzed and ready ✅',
+                                  ar: 'تم تحليل الملف وهو جاهز ✅',
+                                  ku: 'مەلزەمەکە شیکارکرا و ئامادەیە ✅',
+                                ),
+                                style: const TextStyle(
                                   fontSize: 11.5,
                                   color: Color(0xFF10B981),
                                   fontWeight: FontWeight.w600,
@@ -1412,7 +1513,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'کلیک لێرە بکە بۆ بارکردنی مەلزەمە',
+                          _l(
+                            lang,
+                            en: 'Tap here to upload study file',
+                            ar: 'اضغط هنا لرفع ملف المحاضرة',
+                            ku: 'کلیک لێرە بکە بۆ بارکردنی مەلزەمە',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1424,7 +1530,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'پشتیوانی هەموو جۆرە مەلزەمەیەکی PDF لە مۆبایلەکەت',
+                          _l(
+                            lang,
+                            en: 'Supports all PDF lecture notes from your device',
+                            ar: 'يدعم جميع ملفات المحاضرات بصيغة PDF من جهازك',
+                            ku: 'پشتیوانی هەموو جۆرە مەلزەمەیەکی PDF لە مۆبایلەکەت',
+                          ),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: isDark
@@ -1459,9 +1570,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                                     color: ZankoColors.primary,
                                   ),
                                   const SizedBox(width: 5),
-                                  const Text(
-                                    'فایلی PDF',
-                                    style: TextStyle(
+                                  Text(
+                                    _l(lang, en: 'PDF File', ar: 'ملف PDF', ku: 'فایلی PDF'),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1480,14 +1591,14 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                                     : const Color(0xFFF1F5F9),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('⚡', style: TextStyle(fontSize: 11)),
-                                  SizedBox(width: 4),
+                                  const Text('⚡', style: TextStyle(fontSize: 11)),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'شیکاری AI',
-                                    style: TextStyle(
+                                    _l(lang, en: 'AI Analysis', ar: 'تحليل AI', ku: 'شیکاری AI'),
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1527,8 +1638,13 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 TextField(
                   controller: _courseController,
                   decoration: InputDecoration(
-                    labelText: 'ناوی وانە / کۆرس',
-                    hintText: 'نموونە: سیستمەکان، فیزیا، یاسا، پزیشکی...',
+                    labelText: _l(lang, en: 'Course / Subject Name', ar: 'اسم المادة / المقرر', ku: 'ناوی وانە / کۆرس'),
+                    hintText: _l(
+                      lang,
+                      en: 'e.g., Systems, Physics, Law, Medicine...',
+                      ar: 'مثال: الأنظمة، الفيزياء، القانون، الطب...',
+                      ku: 'نموونە: سیستمەکان، فیزیا، یاسا، پزیشکی...',
+                    ),
                     prefixIcon: Icon(
                       CupertinoIcons.book_fill,
                       color: ZankoColors.primary,
@@ -1566,8 +1682,13 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 TextField(
                   controller: _topicController,
                   decoration: InputDecoration(
-                    labelText: 'بابەتی دیاریکراو (ئارەزوومەندانە)',
-                    hintText: 'نموونە: بەشی یەکەم، هاوکێشەکان...',
+                    labelText: _l(lang, en: 'Specific Topic (Optional)', ar: 'موضوع محدد (اختياري)', ku: 'بابەتی دیاریکراو (ئارەزوومەندانە)'),
+                    hintText: _l(
+                      lang,
+                      en: 'e.g., Chapter 1, Equations...',
+                      ar: 'مثال: الفصل الأول، المعادلات...',
+                      ku: 'نموونە: بەشی یەکەم، هاوکێشەکان...',
+                    ),
                     prefixIcon: Icon(
                       CupertinoIcons.tag_fill,
                       color: ZankoColors.primary,
@@ -1603,7 +1724,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'پێشنیاری خێرا:',
+                  _l(lang, en: 'Quick Suggestions:', ar: 'اقتراحات سريعة:', ku: 'پێشنیاری خێرا:'),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
@@ -1615,13 +1736,30 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   spacing: 6,
                   runSpacing: 6,
                   children:
-                      [
-                        'کۆمپیوتەر 💻',
-                        'ئینگلیزی 🇬🇧',
-                        'پزیشکی 🩺',
-                        'یاسا ⚖️',
-                        'ئابووری 📊',
-                      ].map((subject) {
+                      (lang.isEnglish
+                              ? [
+                                  'Computer 💻',
+                                  'English 🇬🇧',
+                                  'Medicine 🩺',
+                                  'Law ⚖️',
+                                  'Economics 📊',
+                                ]
+                              : (lang.isArabic
+                                    ? [
+                                        'الحاسوب 💻',
+                                        'الإنجليزية 🇬🇧',
+                                        'الطب 🩺',
+                                        'القانون ⚖️',
+                                        'الاقتصاد 📊',
+                                      ]
+                                    : [
+                                        'کۆمپیوتەر 💻',
+                                        'ئینگلیزی 🇬🇧',
+                                        'پزیشکی 🩺',
+                                        'یاسا ⚖️',
+                                        'ئابووری 📊',
+                                      ]))
+                          .map((subject) {
                         return GestureDetector(
                           onTap: () {
                             HapticFeedback.selectionClick();
@@ -1686,16 +1824,21 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '🎯 هاوشێوەی فاینەڵ',
-                      style: TextStyle(
+                    Text(
+                      _l(lang, en: '🎯 Final-Exam Style', ar: '🎯 مشابه للفاينل', ku: '🎯 هاوشێوەی فاینەڵ'),
+                      style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'پرسیاری وورد لەسەر مەلزەمە',
+                      _l(
+                        lang,
+                        en: 'Accurate questions from your notes',
+                        ar: 'أسئلة دقيقة من الملزمة',
+                        ku: 'پرسیاری وورد لەسەر مەلزەمە',
+                      ),
                       style: TextStyle(
                         fontSize: 10.5,
                         color: isDark
@@ -1725,16 +1868,21 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '⏱️ خولەکی کاتدار',
-                      style: TextStyle(
+                    Text(
+                      _l(lang, en: '⏱️ Timed Exam', ar: '⏱️ وقت محدد', ku: '⏱️ خولەکی کاتدار'),
+                      style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'خەمڵاندنی نمرە و ئاست',
+                      _l(
+                        lang,
+                        en: 'Score & level evaluation',
+                        ar: 'تقييم الدرجة والمستوى',
+                        ku: 'خەمڵاندنی نمرە و ئاست',
+                      ),
                       style: TextStyle(
                         fontSize: 10.5,
                         color: isDark
@@ -1766,19 +1914,29 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               elevation: 6,
               shadowColor: ZankoColors.primary.withValues(alpha: 0.45),
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'بەردەوامبە بۆ دیاریکردنی پرسیارەکان',
-                  style: TextStyle(
+                  _l(
+                    lang,
+                    en: 'Continue to Exam Settings',
+                    ar: 'المتابعة لإعدادات الأسئلة',
+                    ku: 'بەردەوامبە بۆ دیاریکردنی پرسیارەکان',
+                  ),
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
                 ),
-                SizedBox(width: 8),
-                Icon(CupertinoIcons.arrow_left, size: 18),
+                const SizedBox(width: 8),
+                Icon(
+                  lang.isEnglish
+                      ? CupertinoIcons.arrow_right
+                      : CupertinoIcons.arrow_left,
+                  size: 18,
+                ),
               ],
             ),
           ),
@@ -1790,12 +1948,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
 
   // PAGE 2: EXAM SETTINGS (DIFFICULTY, TYPE, COUNT, DURATION & LAUNCH)
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildPage2Settings(bool isDark, bool hasPdf) {
+  Widget _buildPage2Settings(bool isDark, bool hasPdf, LanguageProvider lang) {
     final sourceTitle = _inputMode == 'pdf'
-        ? (_pdfFileName ?? 'فایلی PDF')
+        ? (_pdfFileName ?? _l(lang, en: 'PDF File', ar: 'ملف PDF', ku: 'فایلی PDF'))
         : (_courseController.text.trim().isNotEmpty
               ? _courseController.text.trim()
-              : 'وانەی دیاریکراو');
+              : _l(lang, en: 'Selected Course', ar: 'المادة المحددة', ku: 'وانەی دیاریکراو'));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1837,7 +1995,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'سەرچاوەی هەڵبژێردراو:',
+                      _l(lang, en: 'Selected Source:', ar: 'المصدر المختار:', ku: 'سەرچاوەی هەڵبژێردراو:'),
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark
@@ -1864,9 +2022,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   setState(() => _setupStep = 0);
                 },
                 icon: const Icon(CupertinoIcons.pencil, size: 14),
-                label: const Text(
-                  'گۆڕین',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                label: Text(
+                  _l(lang, en: 'Change', ar: 'تغيير', ku: 'گۆڕین'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: ZankoColors.primary,
@@ -1882,15 +2040,19 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         const SizedBox(height: 18),
 
         // 1. Difficulty Level
-        _buildSectionHeader('١', 'ئاستی زەحمەتی (Difficulty)', isDark),
+        _buildSectionHeader(
+          _l(lang, en: '1', ar: '١', ku: '١'),
+          _l(lang, en: 'Difficulty Level', ar: 'مستوى الصعوبة', ku: 'ئاستی زەحمەتی (Difficulty)'),
+          isDark,
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: _buildDifficultyCard(
-                title: 'ئاسان',
+                title: _l(lang, en: 'Easy', ar: 'سهل', ku: 'ئاسان'),
                 emoji: '🟢',
-                sub: 'سەرەتایی',
+                sub: _l(lang, en: 'Beginner', ar: 'مبتدئ', ku: 'سەرەتایی'),
                 color: const Color(0xFF10B981),
                 isSelected: _selectedDifficulty == 'Easy',
                 isDark: isDark,
@@ -1900,9 +2062,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: _buildDifficultyCard(
-                title: 'ناوەند',
+                title: _l(lang, en: 'Medium', ar: 'متوسط', ku: 'ناوەند'),
                 emoji: '🟡',
-                sub: 'هاوسەنگ',
+                sub: _l(lang, en: 'Balanced', ar: 'متوازن', ku: 'هاوسەنگ'),
                 color: const Color(0xFFF59E0B),
                 isSelected: _selectedDifficulty == 'Medium',
                 isDark: isDark,
@@ -1912,9 +2074,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: _buildDifficultyCard(
-                title: 'سەخت',
+                title: _l(lang, en: 'Hard', ar: 'صعب', ku: 'سەخت'),
                 emoji: '🔥',
-                sub: 'فاینەڵ',
+                sub: _l(lang, en: 'Final', ar: 'فاينل', ku: 'فاینەڵ'),
                 color: const Color(0xFFEF4444),
                 isSelected: _selectedDifficulty == 'Hard',
                 isDark: isDark,
@@ -1926,13 +2088,17 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         const SizedBox(height: 20),
 
         // 2. Question Type
-        _buildSectionHeader('٢', 'جۆری پرسیارەکان (Question Type)', isDark),
+        _buildSectionHeader(
+          _l(lang, en: '2', ar: '٢', ku: '٢'),
+          _l(lang, en: 'Question Type', ar: 'نوع الأسئلة', ku: 'جۆری پرسیارەکان (Question Type)'),
+          isDark,
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: _buildTypeCard(
-                title: 'تێکەڵ',
+                title: _l(lang, en: 'Mixed', ar: 'مختلط', ku: 'تێکەڵ'),
                 emoji: '🎯',
                 typeKey: 'Mixed',
                 isSelected: _selectedQuestionType == 'Mixed',
@@ -1943,7 +2109,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: _buildTypeCard(
-                title: 'فرەبژاردە',
+                title: _l(lang, en: 'MCQ', ar: 'اختيار من متعدد', ku: 'فرەبژاردە'),
                 emoji: '📋',
                 typeKey: 'MCQ',
                 isSelected: _selectedQuestionType == 'MCQ',
@@ -1954,7 +2120,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: _buildTypeCard(
-                title: 'ڕاست/هەڵە',
+                title: _l(lang, en: 'True/False', ar: 'صح/خطأ', ku: 'ڕاست/هەڵە'),
                 emoji: '⚖️',
                 typeKey: 'TrueFalse',
                 isSelected: _selectedQuestionType == 'TrueFalse',
@@ -1968,7 +2134,16 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         const SizedBox(height: 20),
 
         // 3. Question Count & Duration
-        _buildSectionHeader('٣', 'ژمارەی پرسیار و ماوەی تاقیکردنەوە', isDark),
+        _buildSectionHeader(
+          _l(lang, en: '3', ar: '٣', ku: '٣'),
+          _l(
+            lang,
+            en: 'Question Count & Exam Duration',
+            ar: 'عدد الأسئلة ومدة الاختبار',
+            ku: 'ژمارەی پرسیار و ماوەی تاقیکردنەوە',
+          ),
+          isDark,
+        ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
@@ -1994,7 +2169,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'ژمارەی پرسیار',
+                    _l(lang, en: 'Question Count', ar: 'عدد الأسئلة', ku: 'ژمارەی پرسیار'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -2002,7 +2177,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                     ),
                   ),
                   Text(
-                    '$_questionCount پرسیار',
+                    _l(
+                      lang,
+                      en: '$_questionCount Questions',
+                      ar: '$_questionCount أسئلة',
+                      ku: '$_questionCount پرسیار',
+                    ),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -2030,7 +2210,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                               false;
                           if (isVipCount && !isVip) {
                             _showVipExamDialog(
-                              'هەڵبژاردنی $count پرسیار تایبەتە بە ئەندامانی VIP 👑',
+                              _l(
+                                lang,
+                                en: 'Selecting $count questions is exclusive to VIP members 👑',
+                                ar: 'اختيار $count سؤالاً حصري لأعضاء VIP 👑',
+                                ku: 'هەڵبژاردنی $count پرسیار تایبەتە بە ئەندامانی VIP 👑',
+                              ),
                             );
                           } else {
                             setState(() => _questionCount = count);
@@ -2040,16 +2225,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            gradient: isSelected
-                                ? LinearGradient(
-                                    colors: [
-                                      ZankoColors.gradientStart,
-                                      ZankoColors.gradientEnd,
-                                    ],
-                                  )
-                                : null,
                             color: isSelected
-                                ? null
+                                ? ZankoColors.primary
                                 : (isDark
                                       ? const Color(0xFF1A1F2B)
                                       : const Color(0xFFF1F4F9)),
@@ -2092,7 +2269,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'ماوەی تاقیکردنەوە',
+                    _l(lang, en: 'Exam Duration', ar: 'مدة الاختبار', ku: 'ماوەی تاقیکردنەوە'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -2100,7 +2277,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                     ),
                   ),
                   Text(
-                    '$_durationMinutes خولەک',
+                    _l(
+                      lang,
+                      en: '$_durationMinutes min',
+                      ar: '$_durationMinutes دقيقة',
+                      ku: '$_durationMinutes خولەک',
+                    ),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.bold,
@@ -2125,16 +2307,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            gradient: isSelected
-                                ? LinearGradient(
-                                    colors: [
-                                      ZankoColors.gradientStart,
-                                      ZankoColors.gradientEnd,
-                                    ],
-                                  )
-                                : null,
                             color: isSelected
-                                ? null
+                                ? ZankoColors.primary
                                 : (isDark
                                       ? const Color(0xFF1A1F2B)
                                       : const Color(0xFFF1F4F9)),
@@ -2150,7 +2324,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           ),
                           child: Center(
                             child: Text(
-                              '$mins خولەک',
+                              _l(lang, en: '$mins min', ar: '$mins د', ku: '$mins خولەک'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: isSelected
@@ -2200,14 +2374,19 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   vertical: 16,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(CupertinoIcons.arrow_right, size: 16),
-                  SizedBox(width: 6),
+                  Icon(
+                    lang.isEnglish
+                        ? CupertinoIcons.arrow_left
+                        : CupertinoIcons.arrow_right,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
-                    'گەڕانەوە',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    _l(lang, en: 'Back', ar: 'رجوع', ku: 'گەڕانەوە'),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -2230,18 +2409,23 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                     elevation: 6,
                     shadowColor: ZankoColors.primary.withValues(alpha: 0.45),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CuteAiBotIcon(
+                      const CuteAiBotIcon(
                         size: 20,
                         color: Colors.white,
                         strokeWidth: 2,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'دەستپێکردنی تاقیکردنەوە 🚀',
-                        style: TextStyle(
+                        _l(
+                          lang,
+                          en: 'Start Exam 🚀',
+                          ar: 'بدء الاختبار 🚀',
+                          ku: 'دەستپێکردنی تاقیکردنەوە 🚀',
+                        ),
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
@@ -2310,12 +2494,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
-                )
-              : null,
-          color: isSelected ? null : Colors.transparent,
+          color: isSelected ? ZankoColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
           boxShadow: isSelected
               ? [
@@ -2449,13 +2628,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
-                )
-              : null,
           color: isSelected
-              ? null
+              ? ZankoColors.primary
               : (isDark ? ZankoColors.darkCard : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -2503,7 +2677,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   // 2. GENERATING STATE
   // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildGeneratingState(bool isDark) {
+  Widget _buildGeneratingState(bool isDark, LanguageProvider lang) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -2526,7 +2700,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             ),
             const SizedBox(height: 28),
             Text(
-              '🤖 AI خەریکی داڕشتنی پرسیارەکانە لەسەر فایلی PDF...',
+              _l(
+                lang,
+                en: '🤖 AI is crafting your exam questions...',
+                ar: '🤖 يقوم الذكاء الاصطناعي بإعداد أسئلة الاختبار...',
+                ku: '🤖 AI خەریکی داڕشتنی پرسیارەکانە لەسەر فایلی PDF...',
+              ),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -2536,7 +2715,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             ),
             const SizedBox(height: 10),
             Text(
-              'پرسیارەکان دەقاو دەق لەسەر ناوەڕۆکی فایلی PDFی بارکراو بە شێوازێکی زانستی ئامادە دەکرێن.',
+              _l(
+                lang,
+                en: 'Questions are being generated accurately from your study content in an academic format.',
+                ar: 'يتم إعداد الأسئلة بدقة من محتوى دراستك بأسلوب علمي وأكاديمي.',
+                ku: 'پرسیارەکان دەقاو دەق لەسەر ناوەڕۆکی فایلی PDFی بارکراو بە شێوازێکی زانستی ئامادە دەکرێن.',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: isDark ? Colors.grey[400] : ZankoColors.textSecondary,
@@ -2632,7 +2816,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'پرسیاری ${_currentQuestionIndex + 1} لە $totalQuestions',
+                                _l(
+                                  langProvider,
+                                  en: 'Question ${_currentQuestionIndex + 1} of $totalQuestions',
+                                  ar: 'السؤال ${_currentQuestionIndex + 1} من $totalQuestions',
+                                  ku: 'پرسیاری ${_currentQuestionIndex + 1} لە $totalQuestions',
+                                ),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -2778,11 +2967,11 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                             ),
                             child: Text(
                               currentQuestion.type == QuestionType.trueFalse
-                                  ? 'ڕاست یان هەڵە'
+                                  ? _l(langProvider, en: 'True or False', ar: 'صح أو خطأ', ku: 'ڕاست یان هەڵە')
                                   : (currentQuestion.type ==
                                             QuestionType.fillInBlank
-                                        ? 'بۆشایی پڕبکەرەوە'
-                                        : 'هەڵبژاردن (MCQ)'),
+                                        ? _l(langProvider, en: 'Fill in the Blank', ar: 'املأ الفراغ', ku: 'بۆشایی پڕبکەرەوە')
+                                        : _l(langProvider, en: 'Multiple Choice (MCQ)', ar: 'اختيار من متعدد (MCQ)', ku: 'هەڵبژاردن (MCQ)')),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -2792,8 +2981,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                           ),
                           Text(
                             _inputMode == 'pdf'
-                                ? '📄 لە فایلی PDF'
-                                : '📚 بەپێی بابەت',
+                                ? _l(langProvider, en: '📄 From PDF File', ar: '📄 من ملف PDF', ku: '📄 لە فایلی PDF')
+                                : _l(langProvider, en: '📚 By Topic', ar: '📚 حسب الموضوع', ku: '📚 بەپێی بابەت'),
                             style: TextStyle(
                               fontSize: 11,
                               color: isDark
@@ -2839,8 +3028,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                             text: _userAnswers[_currentQuestionIndex] ?? '',
                           ),
                       decoration: InputDecoration(
-                        labelText: 'وەڵامەکەت لێرە بنووسە',
-                        hintText: 'وەڵامی دروستی بۆشایییەکە بنووسە...',
+                        labelText: _l(langProvider, en: 'Write your answer here', ar: 'اكتب إجابتك هنا', ku: 'وەڵامەکەت لێرە بنووسە'),
+                        hintText: _l(langProvider, en: 'Enter the correct answer for the blank...', ar: 'اكتب الإجابة الصحيحة للفراغ...', ku: 'وەڵامی دروستی بۆشایییەکە بنووسە...'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -2924,8 +3113,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                               Expanded(
                                 child: Text(
                                   isTrueOpt
-                                      ? 'ڕاستە / True ✅'
-                                      : 'هەڵەیە / False ❌',
+                                      ? _l(langProvider, en: 'True ✅', ar: 'صحيح ✅', ku: 'ڕاستە / True ✅')
+                                      : _l(langProvider, en: 'False ❌', ar: 'خطأ ❌', ku: 'هەڵەیە / False ❌'),
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: isSelected
@@ -3059,7 +3248,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('پێشوو'),
+                    child: Text(_l(langProvider, en: 'Previous', ar: 'السابق', ku: 'پێشوو')),
                   ),
                 ),
               if (_currentQuestionIndex > 0) const SizedBox(width: 12),
@@ -3081,8 +3270,8 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                   ),
                   child: Text(
                     _currentQuestionIndex < totalQuestions - 1
-                        ? 'داهاتوو ➔'
-                        : '🏁 کۆتاییهێنان بە تاقیکردنەوە',
+                        ? _l(langProvider, en: 'Next ➔', ar: 'التالي ➔', ku: 'داهاتوو ➔')
+                        : _l(langProvider, en: '🏁 Finish Exam', ar: '🏁 إنهاء الاختبار', ku: '🏁 کۆتاییهێنان بە تاقیکردنەوە'),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -3122,13 +3311,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isPassed
-                    ? [const Color(0xFF10B981), const Color(0xFF059669)]
-                    : [const Color(0xFFEF4444), const Color(0xFFDC2626)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: isPassed
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFFEF4444),
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
@@ -3143,8 +3328,18 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
               children: [
                 Text(
                   isPassed
-                      ? '🎉 پیرۆزە! لە تاقیکردنەوەکە دەرچوویت'
-                      : '⚠️ تاقیکردنەوەکەت تەواو کرد',
+                      ? _l(
+                          langProvider,
+                          en: '🎉 Congratulations! You passed the exam',
+                          ar: '🎉 مبروك! لقد نجحت في الاختبار',
+                          ku: '🎉 پیرۆزە! لە تاقیکردنەوەکە دەرچوویت',
+                        )
+                      : _l(
+                          langProvider,
+                          en: '⚠️ You completed the exam',
+                          ar: '⚠️ لقد أكملت الاختبار',
+                          ku: '⚠️ تاقیکردنەوەکەت تەواو کرد',
+                        ),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -3177,7 +3372,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'نمرەکەت: $score لە $total پرسیار • کاتی سەرفکراو: $minutesSpentخ $secondsSpentچ',
+                  _l(
+                    langProvider,
+                    en: 'Your score: $score of $total questions • Time spent: ${minutesSpent}m ${secondsSpent}s',
+                    ar: 'درجتك: $score من $total أسئلة • الوقت المستغرق: $minutesSpentد $secondsSpentث',
+                    ku: 'نمرەکەت: $score لە $total پرسیار • کاتی سەرفکراو: $minutesSpentخ $secondsSpentچ',
+                  ),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -3191,7 +3391,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
 
           // Section Title
           Text(
-            '💡 شیکاری پرسیارەکان و وەڵامی AI',
+            _l(
+              langProvider,
+              en: '💡 Question Breakdown & AI Explanations',
+              ar: '💡 تحليل الأسئلة وإجابات الذكاء الاصطناعي',
+              ku: '💡 شیکاری پرسیارەکان و وەڵامی AI',
+            ),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -3244,7 +3449,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'پرسیاری ${idx + 1}: ${q.questionText}',
+                          _l(
+                            langProvider,
+                            en: 'Question ${idx + 1}: ${q.questionText}',
+                            ar: 'السؤال ${idx + 1}: ${q.questionText}',
+                            ku: 'پرسیاری ${idx + 1}: ${q.questionText}',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -3271,7 +3481,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'وەڵامی تۆ: ${userAns ?? "وەڵام نەدراوەتەوە"}',
+                          '${_l(langProvider, en: 'Your answer', ar: 'إجابتك', ku: 'وەڵامی تۆ')}: ${userAns ?? _l(langProvider, en: 'Not answered', ar: 'لم تتم الإجابة', ku: 'وەڵام نەدراوەتەوە')}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -3282,7 +3492,7 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'وەڵامی ڕاست: ${q.correctAnswer}',
+                          '${_l(langProvider, en: 'Correct answer', ar: 'الإجابة الصحيحة', ku: 'وەڵامی ڕاست')}: ${q.correctAnswer}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -3320,7 +3530,12 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'شیکردنەوەی مامۆستا AI 🤖:',
+                                  _l(
+                                    langProvider,
+                                    en: 'AI Teacher Explanation 🤖:',
+                                    ar: 'شرح المعلم الذكي 🤖:',
+                                    ku: 'شیکردنەوەی مامۆستا AI 🤖:',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -3359,9 +3574,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _exportExamText,
                   icon: const Icon(CupertinoIcons.share, size: 16),
-                  label: const Text(
-                    'چاپ / هەناردە',
-                    style: TextStyle(fontSize: 11.5),
+                  label: Text(
+                    _l(langProvider, en: 'Print / Export', ar: 'طباعة / تصدير', ku: 'چاپ / هەناردە'),
+                    style: const TextStyle(fontSize: 11.5),
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -3383,9 +3598,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                     });
                   },
                   icon: const Icon(CupertinoIcons.refresh, size: 16),
-                  label: const Text(
-                    'دووبارەکردنەوە',
-                    style: TextStyle(fontSize: 11.5),
+                  label: Text(
+                    _l(langProvider, en: 'Retake', ar: 'إعادة', ku: 'دووبارەکردنەوە'),
+                    style: const TextStyle(fontSize: 11.5),
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -3411,9 +3626,9 @@ class _AiExamGeneratorScreenState extends State<AiExamGeneratorScreen> {
                     color: Colors.white,
                     size: 16,
                   ),
-                  label: const Text(
-                    'AI مامۆستا',
-                    style: TextStyle(
+                  label: Text(
+                    _l(langProvider, en: 'AI Teacher', ar: 'المعلم الذكي', ku: 'AI مامۆستا'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 11.5,

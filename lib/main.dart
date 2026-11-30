@@ -113,7 +113,13 @@ class ZankoApp extends StatelessWidget {
             navigatorKey: rootNavigatorKey,
             title: 'ZankoAI',
             debugShowCheckedModeBanner: false,
-            builder: DevicePreview.appBuilder,
+            builder: (context, child) => DevicePreview.appBuilder(
+              context,
+              Directionality(
+                textDirection: langProvider.textDirection,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
             theme: ZankoTheme.getLightTheme(
               themeProvider.activeTheme,
               languageFontFamily: langProvider.fontFamily,
@@ -125,6 +131,7 @@ class ZankoApp extends StatelessWidget {
             themeMode: themeProvider.themeMode,
             localizationsDelegates: const [
               _KurdishMaterialLocalizationsDelegate(),
+              _KurdishWidgetsLocalizationsDelegate(),
               _KurdishCupertinoLocalizationsDelegate(),
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
@@ -161,6 +168,23 @@ class _KurdishMaterialLocalizationsDelegate
 
   @override
   bool shouldReload(LocalizationsDelegate<MaterialLocalizations> old) => false;
+}
+
+// Fallback Widgets Localizations for Kurdish (Sorani & Badini) using Arabic RTL directionality
+class _KurdishWidgetsLocalizationsDelegate
+    extends LocalizationsDelegate<WidgetsLocalizations> {
+  const _KurdishWidgetsLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) =>
+      locale.languageCode == 'ku' || locale.languageCode == 'badini';
+
+  @override
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      GlobalWidgetsLocalizations.delegate.load(const Locale('ar'));
+
+  @override
+  bool shouldReload(LocalizationsDelegate<WidgetsLocalizations> old) => false;
 }
 
 // Fallback Cupertino Localizations for Kurdish (Sorani & Badini) using Arabic locale behavior for RTL formatting

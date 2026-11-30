@@ -57,19 +57,19 @@ class ZankoColors {
 
 class ZankoGradients {
   static LinearGradient get primary => LinearGradient(
-    colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
+    colors: [ZankoColors.primary, ZankoColors.primary],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
 
   static LinearGradient get primaryVertical => LinearGradient(
-    colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
+    colors: [ZankoColors.primary, ZankoColors.primary],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static LinearGradient get darkCard => LinearGradient(
-    colors: [ZankoColors.darkCard, ZankoColors.darkCardSecondary],
+    colors: [ZankoColors.darkCard, ZankoColors.darkCard],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -528,11 +528,7 @@ class ZankoGradientButton extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        gradient: onPressed != null
-            ? ZankoGradients.primary
-            : const LinearGradient(
-                colors: [Color(0xFF64748B), Color(0xFF94A3B8)],
-              ),
+        color: onPressed != null ? ZankoColors.primary : const Color(0xFF64748B),
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: onPressed != null ? ZankoShadows.gradientButton : [],
       ),

@@ -201,11 +201,9 @@ class _VoiceDictationSheetState extends State<VoiceDictationSheet>
               height: 90,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: _isRecording
-                      ? [ZankoColors.primary, const Color(0xFFEF4444)]
-                      : [ZankoColors.primary, ZankoColors.accent],
-                ),
+                color: _isRecording
+                    ? const Color(0xFFEF4444)
+                    : ZankoColors.primary,
                 boxShadow: [
                   BoxShadow(
                     color: ZankoColors.primary.withValues(alpha: 0.4),

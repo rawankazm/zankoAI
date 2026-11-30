@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -182,28 +181,9 @@ class _SplashScreenState extends State<SplashScreen>
       backgroundColor: ZankoColors.darkBackground,
       body: Stack(
         children: [
-          // ── 1. Animated Ambient Gradient Background ─────────────────────
-          AnimatedBuilder(
-            animation: _rotationController,
-            builder: (context, child) {
-              final angle = _rotationController.value * 2 * math.pi;
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(
-                      math.sin(angle) * 0.4,
-                      math.cos(angle) * 0.4,
-                    ),
-                    radius: 1.4,
-                    colors: [
-                      ZankoColors.primary,
-                      ZankoColors.darkCardSecondary,
-                      ZankoColors.darkBackground,
-                    ],
-                  ),
-                ),
-              );
-            },
+          // ── 1. Solid Ambient Background ─────────────────────
+          Container(
+            color: ZankoColors.darkBackground,
           ),
 
           // ── 2. Floating Ambient Glow Orbs ─────────────────────────────
@@ -312,14 +292,7 @@ class _SplashScreenState extends State<SplashScreen>
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.2),
-                                  Colors.white.withValues(alpha: 0.05),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                              color: Colors.white.withValues(alpha: 0.12),
                             ),
                             child: ClipOval(
                               child: Image.asset(
@@ -355,24 +328,13 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Column(
                           children: [
                             // Main Title
-                            ShaderMask(
-                              shaderCallback: (bounds) => const LinearGradient(
-                                colors: [
-                                  Colors.white,
-                                  Color(0xFFE2E8F0),
-                                  Color(0xFF93C5FD),
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ).createShader(bounds),
-                              child: const Text(
-                                'ZankoAI',
-                                style: TextStyle(
-                                  fontSize: 44,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                  letterSpacing: 2.0,
-                                ),
+                            const Text(
+                              'ZankoAI',
+                              style: TextStyle(
+                                fontSize: 44,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                letterSpacing: 2.0,
                               ),
                             ),
                             const SizedBox(height: 10),

@@ -25,6 +25,13 @@ import '../../data/kurdistan_universities_data.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   void _showFeedbackModal(BuildContext context, dynamic user) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textController = TextEditingController();
@@ -260,7 +267,12 @@ class ProfileScreen extends StatelessWidget {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'کێشەیەک ڕوویدا لە ناردنی پێشنیارەکە: $e',
+                                        _l(
+                                          langProvider,
+                                          en: 'An error occurred sending feedback: $e',
+                                          ar: 'حدث خطأ أثناء إرسال الملاحظات: $e',
+                                          ku: 'کێشەیەک ڕوویدا لە ناردنی پێشنیارەکە: $e',
+                                        ),
                                       ),
                                       backgroundColor: Colors.redAccent,
                                     ),
@@ -381,12 +393,7 @@ class ProfileScreen extends StatelessWidget {
                               height: 110,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    ZankoColors.primary,
-                                    ZankoColors.accent,
-                                  ],
-                                ),
+                                color: ZankoColors.primary,
                                 boxShadow: [
                                   BoxShadow(
                                     color: ZankoColors.primary.withValues(
@@ -483,7 +490,12 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '📷 کلیک بکە بۆ گۆڕینی وێنەی مۆبایل',
+                          _l(
+                            lang,
+                            en: '📷 Tap to change profile photo',
+                            ar: '📷 انقر لتغيير صورة الملف الشخصي',
+                            ku: '📷 کلیک بکە بۆ گۆڕینی وێنەی مۆبایل',
+                          ),
                           style: TextStyle(
                             fontSize: 11,
                             color: ZankoColors.primary,
@@ -559,9 +571,14 @@ class ProfileScreen extends StatelessWidget {
                           color: Colors.white,
                           size: 18,
                         ),
-                        label: const Text(
-                          'دەستکاریکردنی زانیاری',
-                          style: TextStyle(
+                        label: Text(
+                          _l(
+                            lang,
+                            en: 'Edit Information',
+                            ar: 'تعديل المعلومات',
+                            ku: 'دەستکاریکردنی زانیاری',
+                          ),
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                             fontSize: 13,
@@ -840,7 +857,12 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'زانیارییە فەرمییە نەگۆڕەکان (تەنها ئەدمین):',
+                            _l(
+                              langProvider,
+                              en: 'Locked official records (Admin only):',
+                              ar: 'المعلومات الرسمية الثابتة (المسؤول فقط):',
+                              ku: 'زانیارییە فەرمییە نەگۆڕەکان (تەنها ئەدمین):',
+                            ),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
@@ -851,17 +873,32 @@ class ProfileScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           _buildLockedDetailRow(
-                            '🔒 تێکڕای گشتی نمرە:',
+                            _l(
+                              langProvider,
+                              en: '🔒 Cumulative GPA:',
+                              ar: '🔒 المعدل التراكمي:',
+                              ku: '🔒 تێکڕای گشتی نمرە:',
+                            ),
                             '${user?.gpa ?? 0} / 100',
                             isDark,
                           ),
                           _buildLockedDetailRow(
-                            '🔒 کرێدیتی تەواوبوو:',
+                            _l(
+                              langProvider,
+                              en: '🔒 Credits Completed:',
+                              ar: '🔒 الساعات المنجزة:',
+                              ku: '🔒 کرێدیتی تەواوبوو:',
+                            ),
                             '96 / 120 ECTS',
                             isDark,
                           ),
                           _buildLockedDetailRow(
-                            '🔒 بارودۆخی کامپس:',
+                            _l(
+                              langProvider,
+                              en: '🔒 Campus Status:',
+                              ar: '🔒 حالة الحرم الجامعي:',
+                              ku: '🔒 بارودۆخی کامپس:',
+                            ),
                             'Active • Good Standing 🟢',
                             isDark,
                           ),
@@ -928,7 +965,12 @@ class ProfileScreen extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'هەڵە لە پاشەکەوتکردن: ${e.toString().replaceAll('Exception: ', '')}',
+                                          _l(
+                                            langProvider,
+                                            en: 'Error saving profile: ${e.toString().replaceAll('Exception: ', '')}',
+                                            ar: 'خطأ في الحفظ: ${e.toString().replaceAll('Exception: ', '')}',
+                                            ku: 'هەڵە لە پاشەکەوتکردن: ${e.toString().replaceAll('Exception: ', '')}',
+                                          ),
                                         ),
                                         backgroundColor: Colors.redAccent,
                                       ),
@@ -1165,6 +1207,7 @@ class ProfileScreen extends StatelessWidget {
 
   void _showPrivacySecurityModal(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -1216,18 +1259,23 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'سیاسەتی پاراستنی نهێنی ZankoAI',
-                            style: TextStyle(
+                            _l(
+                              lang,
+                              en: 'ZankoAI Privacy Policy',
+                              ar: 'سياسة الخصوصية لـ ZankoAI',
+                              ku: 'سیاسەتی پاراستنی نهێنی ZankoAI',
+                            ),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          Text(
+                          const Text(
                             'Privacy Policy & Terms of Service',
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
@@ -1252,7 +1300,12 @@ class ProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '🛡️ پێشەکی',
+                          _l(
+                            lang,
+                            en: '🛡️ Introduction',
+                            ar: '🛡️ مقدمة',
+                            ku: '🛡️ پێشەکی',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1260,13 +1313,23 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'ئەپی ZankoAI پابەندە بە پاراستنی تەواوی نهێنی و زانیارییە کەسییەکانی بەکارهێنەران و خوێندکاران. داتاکانت بە پارێزراوی ڕادەگیرێن و بە هیچ جۆرێک لەگەڵ لایەنی سێیەم هاوبەش ناکرێن.',
-                          style: TextStyle(fontSize: 13.5, height: 1.5),
+                        Text(
+                          _l(
+                            lang,
+                            en: 'ZankoAI is committed to protecting the privacy and personal data of all users and students. Your data is stored securely and is never shared with third parties.',
+                            ar: 'يلتزم تطبيق ZankoAI بحماية خصوصية وبيانات المستخدمين والطلاب الشخصية بالكامل. يتم حفظ بياناتك بأمان ولا تتم مشاركتها مع أي طرف ثالث.',
+                            ku: 'ئەپی ZankoAI پابەندە بە پاراستنی تەواوی نهێنی و زانیارییە کەسییەکانی بەکارهێنەران و خوێندکاران. داتاکانت بە پارێزراوی ڕادەگیرێن و بە هیچ جۆرێک لەگەڵ لایەنی سێیەم هاوبەش ناکرێن.',
+                          ),
+                          style: const TextStyle(fontSize: 13.5, height: 1.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '📋 ئەو زانیارییانەی کۆدەکرێنەوە',
+                          _l(
+                            lang,
+                            en: '📋 Information We Collect',
+                            ar: '📋 المعلومات التي نجمعها',
+                            ku: '📋 ئەو زانیارییانەی کۆدەکرێنەوە',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1274,15 +1337,29 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          '• زانیاری هەژمار: ناو، ئیمەیڵ، زانکۆ و قۆناغی خوێندن.\n'
-                          '• ناوەڕۆکی نێردراو: پرسیارەکان، تێبینییە دەنگییەکان بۆ نوسینەوە، و وێنەی هاوکێشەکان بۆ شیکارکردنی ئەکادیمی لەلایەن AI.\n'
-                          '• داتاکان بە تشفیری پێشکەوتووی TLS 1.3 دەگوازرێنەوە.',
-                          style: TextStyle(fontSize: 13.5, height: 1.6),
+                        Text(
+                          _l(
+                            lang,
+                            en: '• Account info: Name, email, university, and study stage.\n'
+                                '• Submitted content: Questions, voice notes for transcription, and equation images for AI academic analysis.\n'
+                                '• Data is transmitted using advanced TLS 1.3 encryption.',
+                            ar: '• معلومات الحساب: الاسم، البريد الإلكتروني، الجامعة والمرحلة الدراسية.\n'
+                                '• المحتوى المرسل: الأسئلة، الملاحظات الصوتية للنسخ، وصور المعادلات للتحليل الأكاديمي عبر الذكاء الاصطناعي.\n'
+                                '• يتم نقل البيانات بتشفير TLS 1.3 المتقدم.',
+                            ku: '• زانیاری هەژمار: ناو، ئیمەیڵ، زانکۆ و قۆناغی خوێندن.\n'
+                                '• ناوەڕۆکی نێردراو: پرسیارەکان، تێبینییە دەنگییەکان بۆ نوسینەوە، و وێنەی هاوکێشەکان بۆ شیکارکردنی ئەکادیمی لەلایەن AI.\n'
+                                '• داتاکان بە تشفیری پێشکەوتووی TLS 1.3 دەگوازرێنەوە.',
+                          ),
+                          style: const TextStyle(fontSize: 13.5, height: 1.6),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '🤖 بەکارهێنانی ژیریی دەستکرد (AI)',
+                          _l(
+                            lang,
+                            en: '🤖 Use of Artificial Intelligence (AI)',
+                            ar: '🤖 استخدام الذكاء الاصطناعي (AI)',
+                            ku: '🤖 بەکارهێنانی ژیریی دەستکرد (AI)',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1290,13 +1367,23 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'پرسیارەکان لە ڕێگەی سێرڤەری پارێزراوی Google Gemini API بە مەبەستی فێرکاری و دەرکردنی ئەنجامی شیکاری پرسیارەکان دەخوێندرێنەوە و پارێزراون.',
-                          style: TextStyle(fontSize: 13.5, height: 1.5),
+                        Text(
+                          _l(
+                            lang,
+                            en: 'Questions are processed securely via the Google Gemini API solely for educational assistance and generating academic solutions.',
+                            ar: 'تتم معالجة الأسئلة بأمان عبر خادم Google Gemini API لأغراض تعليمية وتقديم الحلول الأكاديمية.',
+                            ku: 'پرسیارەکان لە ڕێگەی سێرڤەری پارێزراوی Google Gemini API بە مەبەستی فێرکاری و دەرکردنی ئەنجامی شیکاری پرسیارەکان دەخوێندرێنەوە و پارێزراون.',
+                          ),
+                          style: const TextStyle(fontSize: 13.5, height: 1.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '📞 پەیوەندی و تیمی گەشەپێدەر (birdev)',
+                          _l(
+                            lang,
+                            en: '📞 Contact & Developer Team (birdev)',
+                            ar: '📞 التواصل وفريق التطوير (birdev)',
+                            ku: '📞 پەیوەندی و تیمی گەشەپێدەر (birdev)',
+                          ),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1326,7 +1413,12 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'ماڵپەڕی فەرمی: www.birdev.tech',
+                                  _l(
+                                    lang,
+                                    en: 'Official Website: www.birdev.tech',
+                                    ar: 'الموقع الرسمي: www.birdev.tech',
+                                    ku: 'ماڵپەڕی فەرمی: www.birdev.tech',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.bold,
@@ -1339,9 +1431,14 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          '• واتسئەپ: 07509987345\n• تێلیگرام: @rawankurdi',
-                          style: TextStyle(fontSize: 13.5, height: 1.6),
+                        Text(
+                          _l(
+                            lang,
+                            en: '• WhatsApp: 07509987345\n• Telegram: @rawankurdi',
+                            ar: '• واتساب: 07509987345\n• تيليجرام: @rawankurdi',
+                            ku: '• واتسئەپ: 07509987345\n• تێلیگرام: @rawankurdi',
+                          ),
+                          style: const TextStyle(fontSize: 13.5, height: 1.6),
                         ),
                         const SizedBox(height: 20),
                         const Divider(),
@@ -1423,6 +1520,7 @@ class ProfileScreen extends StatelessWidget {
 
   void _showAboutZankoModal(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -1485,7 +1583,12 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'وەشانی v${AppVersionService.currentAppVersion} • Official Kurdistan Student AI Companion',
+                _l(
+                  lang,
+                  en: 'Version v${AppVersionService.currentAppVersion} • Official Kurdistan Student AI Companion',
+                  ar: 'الإصدار v${AppVersionService.currentAppVersion} • المساعد الذكي الرسمي لطلاب الجامعات',
+                  ku: 'وەشانی v${AppVersionService.currentAppVersion} • Official Kurdistan Student AI Companion',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1494,7 +1597,12 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'یەکەمین و پێشکەوتووترین ئەپی ژیری دەستکرد بۆ قوتابیانی زانکۆ و پەیمانگاکانی هەرێمی کوردستان. یارمەتیدەری سەرەکییت بۆ شیکردنەوەی وانەکان، دروستکردنی تاقیکردنەوە، و ئەنجامدانی کویزی زیرەک.',
+                _l(
+                  lang,
+                  en: 'The first and most advanced AI app for university and institute students in Kurdistan. Your primary companion for explaining lectures, generating exams, and smart quizzes.',
+                  ar: 'التطبيق الأول والأكثر تطوراً للذكاء الاصطناعي لطلاب الجامعات والمعاهد في إقليم كردستان. مساعدك الرئيسي لشرح المحاضرات، إنشاء الاختبارات، وحل الكويزات الذكية.',
+                  ku: 'یەکەمین و پێشکەوتووترین ئەپی ژیری دەستکرد بۆ قوتابیانی زانکۆ و پەیمانگاکانی هەرێمی کوردستان. یارمەتیدەری سەرەکییت بۆ شیکردنەوەی وانەکان، دروستکردنی تاقیکردنەوە، و ئەنجامدانی کویزی زیرەک.',
+                ),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark ? Colors.grey[300] : ZankoColors.textSecondary,
@@ -1604,19 +1712,24 @@ class ProfileScreen extends StatelessWidget {
                         : Colors.grey[100],
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      const Icon(
                         CupertinoIcons.heart_fill,
                         color: ZankoColors.error,
                         size: 16,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'گەشەپێدراوە لەلایەن تیمی birdev ★ (birdev.tech)',
-                          style: TextStyle(
+                          _l(
+                            lang,
+                            en: 'Developed by birdev team ★ (birdev.tech)',
+                            ar: 'تم التطوير بواسطة فريق birdev ★ (birdev.tech)',
+                            ku: 'گەشەپێدراوە لەلایەن تیمی birdev ★ (birdev.tech)',
+                          ),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -2067,7 +2180,12 @@ class ProfileScreen extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'هەڵە لە نوێکردنەوەی وێنە: ${e.toString().replaceAll('Exception: ', '')}',
+                                          _l(
+                                            langProvider,
+                                            en: 'Error updating photo: ${e.toString().replaceAll('Exception: ', '')}',
+                                            ar: 'خطأ في تحديث الصورة: ${e.toString().replaceAll('Exception: ', '')}',
+                                            ku: 'هەڵە لە نوێکردنەوەی وێنە: ${e.toString().replaceAll('Exception: ', '')}',
+                                          ),
                                         ),
                                         backgroundColor: Colors.redAccent,
                                       ),
@@ -2363,7 +2481,12 @@ class ProfileScreen extends StatelessWidget {
               size: 20,
               color: ZankoColors.primary,
             ),
-            tooltip: 'نوێکردنەوە',
+            tooltip: _l(
+              langProvider,
+              en: 'Refresh',
+              ar: 'تحديث',
+              ku: 'نوێکردنەوە',
+            ),
             onPressed: () async {
               await authService.reloadUser();
               if (context.mounted) {
@@ -2371,8 +2494,18 @@ class ProfileScreen extends StatelessWidget {
                   SnackBar(
                     content: Text(
                       user?.isVip == true
-                          ? 'پڕۆفایل نوێکرایەوە: ئەندامی VIP چالاکە 👑'
-                          : 'پڕۆفایل نوێکرایەوە ✅',
+                          ? _l(
+                              langProvider,
+                              en: 'Profile refreshed: VIP Membership active 👑',
+                              ar: 'تم تحديث الملف الشخصي: عضوية VIP نشطة 👑',
+                              ku: 'پڕۆفایل نوێکرایەوە: ئەندامی VIP چالاکە 👑',
+                            )
+                          : _l(
+                              langProvider,
+                              en: 'Profile refreshed ✅',
+                              ar: 'تم تحديث الملف الشخصي ✅',
+                              ku: 'پڕۆفایل نوێکرایەوە ✅',
+                            ),
                     ),
                     duration: const Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating,
@@ -2411,6 +2544,7 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: RefreshIndicator(
           color: ZankoColors.primary,
           onRefresh: () async {
@@ -2425,16 +2559,7 @@ class ProfileScreen extends StatelessWidget {
               // ─── 1. Modern Hero Identity Card (App Color Gradient) ───
               Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [
-                            const Color(0xFF0F2038),
-                            ZankoColors.primary.withValues(alpha: 0.75),
-                          ]
-                        : [ZankoColors.primary, const Color(0xFF024A9B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: isDark ? const Color(0xFF0F2038) : ZankoColors.primary,
                   borderRadius: BorderRadius.circular(26),
                   border: Border.all(
                     color: isDark
@@ -2959,9 +3084,12 @@ class ProfileScreen extends StatelessWidget {
                           Text(
                             user?.isVip == true
                                 ? (user != null && user.vipDaysLeft > 0
-                                      ? ('ئەندامێتی VIP چالاکە (' +
-                                            user.vipDaysLeft.toString() +
-                                            ' ڕۆژ ماوە)')
+                                      ? _l(
+                                          langProvider,
+                                          en: 'VIP Membership active (${user.vipDaysLeft} days left)',
+                                          ar: 'عضوية VIP نشطة (متبقي ${user.vipDaysLeft} يوم)',
+                                          ku: 'ئەندامێتی VIP چالاکە (${user.vipDaysLeft} ڕۆژ ماوە)',
+                                        )
                                       : t('vip_banner_desc_active'))
                                 : t('vip_banner_desc_guest'),
                             maxLines: 1,

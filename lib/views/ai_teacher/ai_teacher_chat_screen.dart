@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,7 +17,6 @@ import '../../services/database_service.dart';
 import '../../services/document_parser_service.dart';
 import '../../services/kurdish_tts_service.dart';
 import '../../services/ai_teacher_voice_service.dart';
-import '../../core/network/api_client.dart';
 import '../../models/note_model.dart';
 import '../../theme.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -133,154 +131,6 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
   // AI Teacher Multilingual & Voice Engine
   final AiTeacherVoiceService _voiceService = AiTeacherVoiceService();
   String _selectedLanguageMode = 'auto'; // 'auto', 'ku', 'ar', 'en'
-
-  List<String> _getSuggestions(LanguageProvider lang) {
-    if (lang.isEnglish) {
-      switch (_selectedModeIndex) {
-        case 1:
-          return [
-            'Solve quadratic equation (ax² + bx + c = 0)',
-            'Find derivatives (dy/dx)',
-            'Definite & indefinite integrals (∫)',
-            "Newton's laws & physics concepts",
-            'Limits & matrices solver',
-            'Balance chemical equations',
-            'Trigonometric functions analysis',
-          ];
-        case 2:
-          return [
-            'Explain OOP principles & concepts',
-            'Differences between SQL and NoSQL',
-            'How does Flutter work internally?',
-            'Analyze and fix this code error',
-          ];
-        case 3:
-          return [
-            'Heart anatomy and physiology',
-            'Differences between bacteria and viruses',
-            'Pharmacokinetics fundamentals',
-            'Symptoms and causes of anemia',
-          ];
-        case 4:
-          return [
-            'Summarize my lecture material',
-            'Extract key concepts and points',
-            'Summarize this excerpt',
-            'Explain in simple terms',
-          ];
-        case 5:
-          return [
-            'Predict 5 expected exam questions',
-            'Quick quiz on this topic',
-            '3-day exam study schedule',
-            'Essential final exam definitions',
-          ];
-        default:
-          return [
-            'Explain this topic to me',
-            'What is the summary of this lesson?',
-            'Study tips for final exams',
-            'Analyze this scientific question',
-          ];
-      }
-    } else if (lang.isArabic) {
-      switch (_selectedModeIndex) {
-        case 1:
-          return [
-            'حل المعادلة التربيعية (ax² + bx + c = 0)',
-            'إيجاد المشتقات (dy/dx)',
-            'التكامل المحدد وغير المحدد (∫)',
-            'قوانين نيوتن في الفيزياء',
-            'المصفوفات والنهايات',
-            'موازنة المعادلات الكيميائية',
-            'شرح الدوال المثلثية',
-          ];
-        case 2:
-          return [
-            'شرح مفهوم OOP ومبادئه',
-            'الفرق بين SQL و NoSQL',
-            'كيف يعمل فلاتر؟',
-            'تحليل وحل هذا الخطأ البرمجي',
-          ];
-        case 3:
-          return [
-            'تشريح ووظائف القلب',
-            'الفرق بين البكتيريا والفيروسات',
-            'مفهوم Pharmacokinetics',
-            'أعراض فقر الدم (Anemia)',
-          ];
-        case 4:
-          return [
-            'لخص لي هذه المحاضرة',
-            'استخراج النقاط الرئيسية',
-            'ملخص هذه الفقرة',
-            'اشرح بأسلوب مبسط',
-          ];
-        case 5:
-          return [
-            'توقع ٥ أسئلة للامتحان',
-            'اختبار سريع حول هذا الموضوع',
-            'خطة دراسية لمدة ٣ أيام',
-            'أهم تعريفات الامتحان النهائي',
-          ];
-        default:
-          return [
-            'اشرح لي هذا الموضوع',
-            'ما هو ملخص هذا الدرس؟',
-            'إرشادات لدراسة الامتحان',
-            'تحليل مسألة علمية',
-          ];
-      }
-    }
-
-    switch (_selectedModeIndex) {
-      case 1:
-        return [
-          'شیکارکردنی هاوکێشەی دووجا (ax² + bx + c = 0)',
-          'دۆزینەوەی داتاشراو (Derivatives dy/dx)',
-          'تەواوکاری دیاریکراو و نادیار (Integrals ∫)',
-          'یاساکانی نیوتن و هێز لە فیزیا (Physics)',
-          'ماتریس و لیمیت (Limits & Matrices)',
-          'هاوکێشەی کیمیایی و باڵانس کردن (Chemistry)',
-          'شیکاری نەخشەی سێگۆشەزانی (Trigonometry)',
-        ];
-      case 2:
-        return [
-          'پێناسەی OOP و چەمکەکانی',
-          'جیاوازی نێوان SQL و NoSQL',
-          'چۆن فلاتەر کار دەکات؟',
-          'شیکاری ئەم هەڵەی کۆدە',
-        ];
-      case 3:
-        return [
-          'ئەناتۆمی و فرمانی دڵ',
-          'جیاوازی بەکتریا و ڤایرۆس',
-          'چەمکی Pharmacokinetics',
-          'نیشانەکانی کەمخوێنی (Anemia)',
-        ];
-      case 4:
-        return [
-          'مەلزەمەکەم بۆ کورت بکەرەوە',
-          'دەرکێشانی خاڵە سەرەکییەکان',
-          'پوختەی ئەم پارچە دەقە',
-          'ڕوونکردنەوەی بە سادەیی',
-        ];
-      case 5:
-        return [
-          '٥ پرسیاری تاقیکردنەوە پێشبینی بکە',
-          'کویزی خێرا لەسەر ئەم بابەتە',
-          'پلانی خوێندن بۆ ٣ ڕۆژ',
-          'گرنگترین پێناسەکانی فاینەڵ',
-        ];
-      default:
-        return [
-          'باسی ئەم بابەتەم بۆ بکە',
-          'پوختەی وانەکە چییە؟',
-          'ڕێنمایی بۆ خوێندنی تاقیکردنەوە',
-          'شیکاری پرسیاری زانستی',
-        ];
-    }
-  }
 
   @override
   void initState() {
@@ -603,46 +453,25 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
           ? lang.languageCode
           : _selectedLanguageMode;
 
-      String cleanResponse;
-      try {
-        final backendRes = await ApiClient.instance.post<Map<String, dynamic>>(
-          '/ai-teacher/chat',
-          data: {
-            'message': text,
-            'language': effectiveLang,
-            'history': historyToSend,
-          },
-        );
-        final backendText = backendRes.data?['text'];
-        if (backendText != null && backendText.toString().trim().isNotEmpty) {
-          cleanResponse = cleanMathAndDollarSigns(backendText.toString());
-        } else {
-          throw Exception('Empty response from AI Teacher backend');
-        }
-      } catch (backendErr) {
-        debugPrint(
-          '[AiTeacherChat] Backend /ai-teacher/chat fallback: $backendErr',
-        );
-        final modePrefix = _selectedModeIndex != 0
-            ? (lang.isEnglish
-                ? "[Mode: ${_modes[_selectedModeIndex]['tag']}]\n[Language: ${effectiveLang.toUpperCase()}]\n"
-                : (lang.isArabic
-                    ? "[الوضع: ${_modes[_selectedModeIndex]['tag']}]\n[اللغة: ${effectiveLang.toUpperCase()}]\n"
-                    : "[تایبەتمەندی: ${_modes[_selectedModeIndex]['tag']}]\n[زمان: ${effectiveLang.toUpperCase()}]\n"))
-            : (lang.isEnglish
-                ? "[Language: ${effectiveLang.toUpperCase()}]\n"
-                : (lang.isArabic
-                    ? "[اللغة: ${effectiveLang.toUpperCase()}]\n"
-                    : "[زمان: ${effectiveLang.toUpperCase()}]\n"));
+      final modePrefix = _selectedModeIndex != 0
+          ? (lang.isEnglish
+              ? "[Mode: ${_modes[_selectedModeIndex]['tag']}]\n[Language: ${effectiveLang.toUpperCase()}]\n"
+              : (lang.isArabic
+                  ? "[الوضع: ${_modes[_selectedModeIndex]['tag']}]\n[اللغة: ${effectiveLang.toUpperCase()}]\n"
+                  : "[تایبەتمەندی: ${_modes[_selectedModeIndex]['tag']}]\n[زمان: ${effectiveLang.toUpperCase()}]\n"))
+          : (lang.isEnglish
+              ? "[Language: ${effectiveLang.toUpperCase()}]\n"
+              : (lang.isArabic
+                  ? "[اللغة: ${effectiveLang.toUpperCase()}]\n"
+                  : "[زمان: ${effectiveLang.toUpperCase()}]\n"));
 
-        final response = await aiService.askTeacher(
-          modePrefix + text,
-          historyToSend,
-          isVip: isVip,
-          isPendingVip: isPendingVip,
-        );
-        cleanResponse = cleanMathAndDollarSigns(response);
-      }
+      final response = await aiService.askTeacher(
+        modePrefix + text,
+        historyToSend,
+        isVip: isVip,
+        isPendingVip: isPendingVip,
+      );
+      final cleanResponse = cleanMathAndDollarSigns(response);
 
       if (mounted) {
         final answerId = 'msg_${cleanResponse.hashCode}';
@@ -1417,62 +1246,177 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
   void _confirmClearChat() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final lang = Provider.of<LanguageProvider>(context, listen: false);
-    showDialog(
+    final accentColor = ZankoColors.primary;
+
+    showGeneralDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF171B23) : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const HugeIcon(
-              icon: HugeIcons.strokeRoundedDelete02,
-              color: Colors.redAccent,
-              size: 22,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              lang.translate('clear_chat_title'),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF17191F),
+      barrierDismissible: true,
+      barrierLabel: 'ClearChat',
+      barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.45),
+      transitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (ctx, anim1, anim2) => const SizedBox.shrink(),
+      transitionBuilder: (ctx, anim1, anim2, child) {
+        final curved = CurvedAnimation(
+          parent: anim1,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Directionality(
+                  textDirection: lang.textDirection,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF141923) : Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : const Color(0xFFE2E8F0),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.45 : 0.12,
+                            ),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: accentColor.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: accentColor.withValues(alpha: 0.25),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Center(
+                              child: HugeIcon(
+                                icon: HugeIcons.strokeRoundedDelete02,
+                                color: accentColor,
+                                size: 26,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            lang.translate('clear_chat_title'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            lang.translate('clear_chat_desc'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 46,
+                                  child: OutlinedButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: isDark
+                                          ? Colors.white.withValues(alpha: 0.05)
+                                          : const Color(0xFFF8FAFC),
+                                      foregroundColor: isDark
+                                          ? Colors.white70
+                                          : const Color(0xFF334155),
+                                      side: BorderSide(
+                                        color: isDark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.1,
+                                              )
+                                            : const Color(0xFFE2E8F0),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      lang.translate('clear_chat_cancel'),
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 46,
+                                  child: ElevatedButton(
+                                    onPressed: () {
+                                      HapticFeedback.mediumImpact();
+                                      Navigator.pop(ctx);
+                                      clearChatHistory();
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: accentColor,
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      lang.translate('clear_chat_confirm'),
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ],
-        ),
-        content: Text(
-          lang.translate('clear_chat_desc'),
-          style: TextStyle(
-            fontSize: 13.5,
-            color: isDark
-                ? ZankoColors.darkTextSecondary
-                : ZankoColors.textSecondary,
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              lang.translate('clear_chat_cancel'),
-              style: const TextStyle(color: Colors.grey),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              clearChatHistory();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(lang.translate('clear_chat_confirm')),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1481,55 +1425,127 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
     final canPop = Navigator.canPop(context);
     final lang = Provider.of<LanguageProvider>(context);
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-        child: Row(
-          children: [
-            if (canPop) ...[
-              _buildHeaderIconButton(
-                isDark: isDark,
-                icon: HugeIcons.strokeRoundedArrowLeft01,
-                tooltip: 'Back',
-                onTap: () => Navigator.pop(context),
-                iconColor: ZankoColors.primary,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: (isDark ? ZankoColors.darkBackground : ZankoColors.background)
+                .withValues(alpha: isDark ? 0.92 : 0.94),
+            border: Border(
+              bottom: BorderSide(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : const Color(0xFFE2E8F0).withValues(alpha: 0.85),
+                width: 0.8,
               ),
-              const SizedBox(width: 8),
-            ],
-
-            // 1. Left: Standalone Menu Pill Button
-            _buildHeaderIconButton(
-              isDark: isDark,
-              icon: HugeIcons.strokeRoundedMenu01,
-              tooltip: lang.translate('ai_drawer_menu_btn'),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                _scaffoldKey.currentState?.openDrawer();
-              },
             ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
+              child: Row(
+                children: [
+                  if (canPop) ...[
+                    _buildHeaderIconButton(
+                      isDark: isDark,
+                      icon: lang.isRtl
+                          ? HugeIcons.strokeRoundedArrowRight01
+                          : HugeIcons.strokeRoundedArrowLeft01,
+                      tooltip: 'Back',
+                      onTap: () => Navigator.pop(context),
+                      iconColor: ZankoColors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
 
-            const SizedBox(width: 10),
+                  // 1. Left: Standalone Menu Pill Button
+                  _buildHeaderIconButton(
+                    isDark: isDark,
+                    icon: HugeIcons.strokeRoundedMenu01,
+                    tooltip: lang.translate('ai_drawer_menu_btn'),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _openAiMenu(lang);
+                    },
+                  ),
 
-            // 2. Center: Standalone AI Tutor Dropdown Capsule
-            _buildCenterTutorCapsule(context, isDark, lang),
+                  const SizedBox(width: 10),
 
-            const SizedBox(width: 10),
+                  // 2. Center: Standalone AI Tutor Dropdown Capsule
+                  _buildCenterTutorCapsule(context, isDark, lang),
 
-            // 3. Right: Standalone Trash / Clear Button
-            _buildHeaderIconButton(
-              isDark: isDark,
-              icon: HugeIcons.strokeRoundedDelete02,
-              tooltip: lang.translate('clear_chat_title'),
-              onTap: _confirmClearChat,
-              iconColor: isDark
-                  ? const Color(0xFF94A3B8)
-                  : const Color(0xFF64748B),
+                  const SizedBox(width: 10),
+
+                  // 3. Right: Standalone Trash / Clear Button
+                  _buildHeaderIconButton(
+                    isDark: isDark,
+                    icon: HugeIcons.strokeRoundedDelete02,
+                    tooltip: lang.translate('clear_chat_title'),
+                    onTap: _confirmClearChat,
+                    iconColor: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  void _openAiMenu(LanguageProvider lang) {
+    final beginOffset = lang.isRtl ? const Offset(1.0, 0.0) : const Offset(-1.0, 0.0);
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: Colors.black.withValues(alpha: 0.35),
+        transitionDuration: const Duration(milliseconds: 340),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (context, animation, secondaryAnimation) {
+          return AiTeacherDrawer(
+            currentModeIndex: _selectedModeIndex,
+            currentLangMode: _selectedLanguageMode,
+            onResult: ({required int modeIndex, String? action, String? langMode}) {
+              if (mounted) {
+                setState(() {
+                  _selectedModeIndex = modeIndex;
+                  if (langMode != null) _selectedLanguageMode = langMode;
+                });
+              }
+              if (action == 'camera') {
+                _pickAndSolveImage(source: ImageSource.camera);
+              } else if (action == 'pdf') {
+                _pickAndSolvePdf();
+              }
+            },
+          );
+        },
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: beginOffset,
+              end: Offset.zero,
+            ).animate(curved),
+            child: FadeTransition(
+              opacity: Tween<double>(begin: 0.65, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    ).then((_) {
+      NavigationShell.hideBottomNav.value = false;
+    });
   }
 
   Widget _buildCenterTutorCapsule(
@@ -1541,7 +1557,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
       child: GestureDetector(
         onTap: () {
           HapticFeedback.selectionClick();
-          _scaffoldKey.currentState?.openDrawer();
+          _openAiMenu(lang);
         },
         child: ClipRRect(
           borderRadius: BorderRadius.circular(21),
@@ -1712,13 +1728,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
       margin: const EdgeInsets.only(top: 10, bottom: 20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF181C26), const Color(0xFF12151D)]
-              : [Colors.white, const Color(0xFFF3F7FD)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isDark ? const Color(0xFF181C26) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark
@@ -1741,11 +1751,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
             height: 68,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [ZankoColors.gradientStart, ZankoColors.gradientEnd],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: ZankoColors.primary,
               boxShadow: [
                 BoxShadow(
                   color: ZankoColors.primary.withValues(alpha: 0.45),
@@ -1877,7 +1883,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1D222E) : Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -2063,34 +2069,36 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveColor =
-        color ?? (isDark ? Colors.white70 : const Color(0xFF4B5563));
+        color ?? (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B));
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E232F) : const Color(0xFFF1F4F9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark ? const Color(0xFF2B3342) : const Color(0xFFE2E8F0),
-            width: 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.04)
+                : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            appIcon(icon, size: 13, color: effectiveColor),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: effectiveColor,
-                fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              appIcon(icon, size: 13, color: effectiveColor),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: effectiveColor,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2112,53 +2120,87 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
     final modeTag = msg['modeTag'];
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.only(bottom: isUser ? 14 : 18),
       child: Row(
+        textDirection: TextDirection.ltr,
         mainAxisAlignment: isUser
             ? MainAxisAlignment.end
             : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Flexible(
-            child: Container(
+            child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.82,
+                maxWidth: MediaQuery.of(context).size.width * (isUser ? 0.78 : 0.90),
               ),
               child: Column(
                 crossAxisAlignment: isUser
                     ? CrossAxisAlignment.end
                     : CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (!isUser) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: ZankoColors.primary.withValues(
+                                alpha: isDark ? 0.20 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Center(
+                              child: CuteAiBotIcon(
+                                size: 14,
+                                color: ZankoColors.primary,
+                                strokeWidth: 2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            lang.translate('ai_tutor'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.85)
+                                  : const Color(0xFF1E293B),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            time,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: isDark
+                                  ? Colors.white38
+                                  : const Color(0xFF94A3B8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isUser ? 15 : 16,
+                      vertical: isUser ? 10 : 14,
                     ),
                     decoration: isUser
                         ? BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                ZankoColors.gradientStart,
-                                ZankoColors.gradientEnd,
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            color: ZankoColors.primary,
                             borderRadius: const BorderRadius.only(
                               topLeft: Radius.circular(20),
                               topRight: Radius.circular(20),
                               bottomLeft: Radius.circular(20),
-                              bottomRight: Radius.circular(4),
+                              bottomRight: Radius.circular(5),
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: ZankoColors.primary.withValues(
-                                  alpha: isDark ? 0.40 : 0.25,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
                           )
                         : BoxDecoration(
                             color: isLimitMsg
@@ -2166,32 +2208,26 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
                                       ? const Color(0xFF1E293B)
                                       : const Color(0xFFF0F6FD))
                                 : (isDark
-                                      ? const Color(0xFF161A24)
+                                      ? const Color(0xFF141923)
                                       : Colors.white),
                             borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(20),
+                              topLeft: Radius.circular(6),
                               topRight: Radius.circular(20),
-                              bottomLeft: Radius.circular(4),
+                              bottomLeft: Radius.circular(20),
                               bottomRight: Radius.circular(20),
                             ),
                             border: Border.all(
                               color: isDark
-                                  ? const Color(0xFF262C38)
-                                  : const Color(0xFFE5EBF4),
-                              width: 1.1,
+                                  ? Colors.white.withValues(alpha: 0.07)
+                                  : const Color(0xFFE2E8F0),
+                              width: 1,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.25 : 0.04,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
                           ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: isUser
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         if (imageBase64 != null && imageBase64.isNotEmpty) ...[
                           GestureDetector(
@@ -2299,35 +2335,28 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
                                 ? TextAlign.right
                                 : TextAlign.left,
                             style: TextStyle(
-                              fontSize: 14.5,
-                              height: 1.5,
+                              fontSize: 13.2,
+                              height: 1.55,
                               fontWeight: isUser
                                   ? FontWeight.w500
                                   : FontWeight.w400,
                               color: isUser
                                   ? Colors.white
                                   : (isDark
-                                        ? Colors.white
+                                        ? Colors.white.withValues(alpha: 0.93)
                                         : const Color(0xFF141720)),
                             ),
                           ),
-                        const SizedBox(height: 6),
-                        Align(
-                          alignment: isUser
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Text(
+                        if (isUser) ...[
+                          const SizedBox(height: 3),
+                          Text(
                             time,
                             style: TextStyle(
-                              fontSize: 10,
-                              color: isUser
-                                  ? Colors.white.withValues(alpha: 0.75)
-                                  : (isDark
-                                        ? Colors.white38
-                                        : const Color(0xFFA6ACB8)),
+                              fontSize: 9.5,
+                              color: Colors.white.withValues(alpha: 0.72),
                             ),
                           ),
-                        ),
+                        ],
 
                         if (isLimitMsg) ...[
                           const SizedBox(height: 10),
@@ -2455,7 +2484,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
 
                 return _buildBubbleAction(
                   icon: HugeIcons.strokeRoundedVolumeHigh,
-                  label: '🔊 ${lang.translate('btn_read_aloud')}',
+                  label: lang.translate('btn_read_aloud'),
                   color: const Color(0xFF10B981),
                   onTap: () {
                     HapticFeedback.selectionClick();
@@ -2677,88 +2706,27 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final lang = Provider.of<LanguageProvider>(context);
     final hasText = _controller.text.trim().isNotEmpty;
-    final suggestions = _getSuggestions(lang);
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: isDark
           ? ZankoColors.darkBackground
           : ZankoColors.background,
-      onDrawerChanged: (isOpened) {
-        NavigationShell.hideBottomNav.value = isOpened;
-      },
-      drawerEnableOpenDragGesture: true,
-      drawer: AiTeacherDrawer(
-        currentModeIndex: _selectedModeIndex,
-        currentLangMode: _selectedLanguageMode,
-        onResult: ({required int modeIndex, String? action, String? langMode}) {
-          if (mounted) {
-            setState(() {
-              _selectedModeIndex = modeIndex;
-              if (langMode != null) _selectedLanguageMode = langMode;
-            });
-          }
-          if (action == 'camera') {
-            _pickAndSolveImage(source: ImageSource.camera);
-          } else if (action == 'pdf') {
-            _pickAndSolvePdf();
-          }
-        },
-      ),
       body: SafeArea(
         top: false,
         child: Stack(
           children: [
-            Column(
-              children: [
-                // Messages List with Hero State
-                Expanded(
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      if (notification is UserScrollNotification) {
-                        if (notification.direction == ScrollDirection.reverse) {
-                          // User scrolling chats up towards top of screen
-                          if (!NavigationShell.hideBottomNav.value) {
-                            NavigationShell.hideBottomNav.value = true;
-                          }
-                        } else if (notification.direction == ScrollDirection.forward) {
-                          // User scrolling down towards bottom
-                          if (notification.metrics.pixels > 30) {
-                            if (NavigationShell.hideBottomNav.value) {
-                              NavigationShell.hideBottomNav.value = false;
-                            }
-                          } else {
-                            // At top of chats -> keep hidden
-                            if (!NavigationShell.hideBottomNav.value) {
-                              NavigationShell.hideBottomNav.value = true;
-                            }
-                          }
-                        }
-                      } else if (notification is ScrollUpdateNotification) {
-                        final metrics = notification.metrics;
-                        if (metrics.pixels <= 20) {
-                          // At top of chats -> hide bottom nav
-                          if (!NavigationShell.hideBottomNav.value) {
-                            NavigationShell.hideBottomNav.value = true;
-                          }
-                        } else if (metrics.pixels >= metrics.maxScrollExtent - 20) {
-                          // At bottom of chats -> show bottom nav
-                          if (NavigationShell.hideBottomNav.value) {
-                            NavigationShell.hideBottomNav.value = false;
-                          }
-                        }
-                      }
-                      return false;
-                    },
-                    child: ListView(
-                      controller: _scrollController,
-                    padding: EdgeInsets.only(
-                      top: MediaQuery.of(context).padding.top + 64,
-                      bottom: 8,
-                      left: 16,
-                      right: 16,
-                    ),
-                    children: [
+            // Messages List with Hero State (full height so messages scroll behind floating chat bar)
+            Positioned.fill(
+              child: ListView(
+                controller: _scrollController,
+                padding: EdgeInsets.only(
+                  top: MediaQuery.of(context).padding.top + 68,
+                  bottom: 78,
+                  left: 16,
+                  right: 16,
+                ),
+                children: [
                       // Ad Banner for AI Teacher
                       const AdBannerWidget(screenName: 'ai_teacher'),
                       if (_messages.length <= 1)
@@ -2806,12 +2774,7 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
                                 height: 22,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      ZankoColors.gradientStart,
-                                      ZankoColors.gradientEnd,
-                                    ],
-                                  ),
+                                  color: ZankoColors.primary,
                                 ),
                                 child: const Center(
                                   child: CuteAiBotIcon(
@@ -2849,80 +2812,15 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
                 ],
               ),
             ),
-          ),
 
-            // Mode-specific suggestions pills
-            SizedBox(
-              height: 38,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: suggestions.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _sendMessage(suggestions[index]),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF1B202B)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isDark
-                                  ? const Color(0xFF2B3342)
-                                  : const Color(0xFFE2EBF6),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(
-                                  alpha: isDark ? 0.2 : 0.03,
-                                ),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                suggestions[index],
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF1E293B),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              HugeIcon(
-                                icon: HugeIcons.strokeRoundedAiMagic,
-                                color: ZankoColors.primary,
-                                size: 13,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
+            // Floating Bottom Input Dock (no background strip behind full bar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
             // Voice transcribing indicator
             if (_isTranscribingVoice)
               Container(
@@ -3059,302 +2957,341 @@ class _AiTeacherChatScreenState extends State<AiTeacherChatScreen> {
             // Bottom Input Bar & Dock
             Padding(
               padding: const EdgeInsets.only(
-                left: 14,
-                right: 14,
-                bottom: 12,
+                left: 12,
+                right: 12,
+                bottom: 6,
                 top: 4,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minHeight: 52,
-                        maxHeight: 130,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF181C26) : Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: _isRecording
-                              ? Colors.redAccent
-                              : (hasText
-                                    ? ZankoColors.primary.withValues(
-                                        alpha: 0.6,
-                                      )
-                                    : (isDark
-                                          ? const Color(0xFF262C38)
-                                          : const Color(0xFFE2E7F0))),
-                          width: _isRecording ? 1.5 : 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _isRecording
-                                ? Colors.redAccent.withValues(alpha: 0.2)
-                                : (hasText
-                                      ? ZankoColors.primary.withValues(
-                                          alpha: 0.12,
-                                        )
-                                      : Colors.black.withValues(
-                                          alpha: isDark ? 0.25 : 0.05,
-                                        )),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: _isRecording
-                          ? Row(
-                              children: [
-                                IconButton(
-                                  icon: const HugeIcon(
-                                    icon: HugeIcons.strokeRoundedDelete02,
-                                    color: Colors.redAccent,
-                                    size: 22,
-                                  ),
-                                  tooltip: lang.translate('cancel'),
-                                  onPressed: _cancelVoiceRecording,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                constraints: const BoxConstraints(
+                  minHeight: 50,
+                  maxHeight: 136,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF151A25) : Colors.white,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: _isRecording
+                        ? const Color(0xFFEF4444).withValues(alpha: 0.7)
+                        : (hasText
+                              ? ZankoColors.primary.withValues(alpha: 0.65)
+                              : (isDark
+                                    ? Colors.white.withValues(alpha: 0.09)
+                                    : const Color(0xFFE2E8F0))),
+                    width: (_isRecording || hasText) ? 1.3 : 1.0,
+                  ),
+                ),
+                child: Row(
+                  textDirection: TextDirection.ltr,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (_isRecording) ...[
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            textDirection: TextDirection.ltr,
+                            children: [
+                              Material(
+                                color: const Color(0xFFEF4444).withValues(
+                                  alpha: isDark ? 0.16 : 0.10,
                                 ),
-                                const SizedBox(width: 4),
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.redAccent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${(_recordSeconds ~/ 60).toString().padLeft(2, '0')}:${(_recordSeconds % 60).toString().padLeft(2, '0')}',
-                                  style: const TextStyle(
-                                    color: Colors.redAccent,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    lang.isEnglish
-                                        ? 'Recording audio... Speak now 🎙️'
-                                        : (lang.isArabic
-                                            ? 'جاري تسجيل الصوت... تحدث الآن 🎙️'
-                                            : 'دەنگ تۆمار دەکرێت... قسە بکە 🎙️'),
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF4B5563),
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                IconButton(
-                                  icon: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(
-                                      color: ZankoColors.primary.withValues(
-                                        alpha: isDark ? 0.20 : 0.10,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: _cancelVoiceRecording,
+                                  customBorder: const CircleBorder(),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Center(
+                                      child: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedDelete02,
+                                        color: Color(0xFFEF4444),
+                                        size: 18,
                                       ),
-                                      shape: BoxShape.circle,
                                     ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEF4444).withValues(
+                                    alpha: isDark ? 0.16 : 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEF4444),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${(_recordSeconds ~/ 60).toString().padLeft(2, '0')}:${(_recordSeconds % 60).toString().padLeft(2, '0')}',
+                                      style: const TextStyle(
+                                        color: Color(0xFFEF4444),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  lang.isEnglish
+                                      ? 'Recording...'
+                                      : (lang.isArabic
+                                          ? 'جاري التسجيل...'
+                                          : 'تۆمارکردنی دەنگ...'),
+                                  textAlign: lang.isRtl
+                                      ? TextAlign.right
+                                      : TextAlign.left,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF475569),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Material(
+                              color: ZankoColors.primary.withValues(
+                                alpha: isDark ? 0.18 : 0.10,
+                              ),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                onTap: _showAttachmentOptions,
+                                customBorder: const CircleBorder(),
+                                child: SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Center(
                                     child: HugeIcon(
                                       icon: HugeIcons.strokeRoundedAdd01,
                                       color: ZankoColors.primary,
                                       size: 18,
                                     ),
                                   ),
-                                  tooltip: lang.isEnglish
-                                      ? 'Attach file or image'
-                                      : (lang.isArabic
-                                          ? 'إرفاق ملف أو صورة'
-                                          : 'هاوپێچکردنی فایل یان وێنە'),
-                                  onPressed: _showAttachmentOptions,
                                 ),
-                                IconButton(
-                                  icon: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Material(
+                              color: (_selectedModeIndex == 1 || _showMathToolbar)
+                                  ? ZankoColors.primary.withValues(alpha: 0.18)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                              child: InkWell(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    _showMathToolbar = !_showMathToolbar;
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  height: 32,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
                                       color:
                                           (_selectedModeIndex == 1 ||
                                               _showMathToolbar)
-                                          ? ZankoColors.primary.withValues(
-                                              alpha: 0.20,
-                                            )
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color:
-                                            (_selectedModeIndex == 1 ||
-                                                _showMathToolbar)
-                                            ? ZankoColors.primary
-                                            : (isDark
-                                                  ? Colors.white24
-                                                  : const Color(0xFFD1D5DB)),
-                                        width: 1,
-                                      ),
+                                          ? ZankoColors.primary
+                                          : (isDark
+                                                ? Colors.white12
+                                                : const Color(0xFFE2E8F0)),
                                     ),
+                                  ),
+                                  child: Center(
                                     child: Text(
                                       'f(x)',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                         color:
                                             (_selectedModeIndex == 1 ||
                                                 _showMathToolbar)
                                             ? ZankoColors.primary
                                             : (isDark
-                                                  ? const Color(0xFF8E95A3)
-                                                  : const Color(0xFF6B7280)),
+                                                  ? const Color(0xFF94A3B8)
+                                                  : const Color(0xFF64748B)),
                                       ),
                                     ),
                                   ),
-                                  tooltip: 'هێما بیرکارییەکان / Math Toolbar',
-                                  onPressed: () {
-                                    setState(() {
-                                      _showMathToolbar = !_showMathToolbar;
-                                    });
-                                  },
                                 ),
-                                IconButton(
-                                  icon: HugeIcon(
-                                    icon: HugeIcons.strokeRoundedSmile,
-                                    color: isDark
-                                        ? const Color(0xFF9EABB8)
-                                        : const Color(0xFF6B7280),
-                                    size: 20,
-                                  ),
-                                  onPressed: _showEmojiPicker,
-                                ),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _controller,
-                                    maxLines: 4,
-                                    minLines: 1,
-                                    onChanged: (_) => setState(() {}),
-                                    onSubmitted: _sendMessage,
-                                    style: TextStyle(
-                                      fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Material(
+                              color: Colors.transparent,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                onTap: _showEmojiPicker,
+                                customBorder: const CircleBorder(),
+                                child: SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Center(
+                                    child: HugeIcon(
+                                      icon: HugeIcons.strokeRoundedSmile,
                                       color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF17191F),
-                                    ),
-                                    decoration: InputDecoration(
-                                      filled: false,
-                                      fillColor: Colors.transparent,
-                                      hintText: lang.translate('type_message'),
-                                      hintStyle: TextStyle(
-                                        fontSize: 14,
-                                        color: isDark
-                                            ? const Color(0xFFA6ACB8)
-                                            : const Color(0xFF9CA3AF),
-                                      ),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                            vertical: 10,
-                                          ),
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B),
+                                      size: 19,
                                     ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  GestureDetector(
-                    onTap: () {
-                      if (hasText) {
-                        _sendMessage(_controller.text);
-                      } else if (_isRecording) {
-                        _stopAndTranscribeVoice();
-                      } else if (!_isTranscribingVoice) {
-                        _startVoiceRecording();
-                      }
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: _isRecording
-                              ? [
-                                  const Color(0xFFEF4444),
-                                  const Color(0xFFDC2626),
-                                ]
-                              : (_isTranscribingVoice
-                                    ? [
-                                        const Color(0xFF8B5CF6),
-                                        const Color(0xFF6D28D9),
-                                      ]
-                                    : [
-                                        ZankoColors.gradientStart,
-                                        ZankoColors.gradientEnd,
-                                      ]),
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                          ],
                         ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (_isRecording
-                                        ? Colors.redAccent
-                                        : (_isTranscribingVoice
-                                              ? Colors.purpleAccent
-                                              : ZankoColors.primary))
-                                    .withValues(alpha: 0.40),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
-                      child: _isTranscribingVoice
-                          ? const Center(
-                              child: CupertinoActivityIndicator(
-                                color: Colors.white,
+                      Expanded(
+                        child: Directionality(
+                          textDirection: lang.textDirection,
+                          child: TextField(
+                            controller: _controller,
+                            maxLines: 4,
+                            minLines: 1,
+                            onChanged: (_) => setState(() {}),
+                            onSubmitted: _sendMessage,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.35,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                            decoration: InputDecoration(
+                              filled: false,
+                              fillColor: Colors.transparent,
+                              hintText: lang.translate('type_message'),
+                              hintStyle: TextStyle(
+                                fontSize: 13,
+                                color: isDark
+                                    ? const Color(0xFF64748B)
+                                    : const Color(0xFF94A3B8),
                               ),
-                            )
-                          : Center(
-                              child: HugeIcon(
-                                icon: hasText
-                                    ? HugeIcons.strokeRoundedArrowUp01
-                                    : (_isRecording
-                                          ? HugeIcons
-                                                .strokeRoundedCheckmarkCircle02
-                                          : HugeIcons.strokeRoundedMic01),
-                                color: Colors.white,
-                                size: 22,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 1),
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          if (hasText) {
+                            _sendMessage(_controller.text);
+                          } else if (_isRecording) {
+                            _stopAndTranscribeVoice();
+                          } else if (!_isTranscribingVoice) {
+                            _startVoiceRecording();
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: _isRecording
+                                ? const Color(0xFF10B981)
+                                : (_isTranscribingVoice
+                                      ? const Color(0xFF8B5CF6)
+                                      : ZankoColors.primary),
+                            shape: BoxShape.circle,
+                          ),
+                          child: _isTranscribingVoice
+                              ? const Center(
+                                  child: CupertinoActivityIndicator(
+                                    radius: 9,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    transitionBuilder: (child, anim) =>
+                                        ScaleTransition(
+                                          scale: anim,
+                                          child: child,
+                                        ),
+                                    child: HugeIcon(
+                                      key: ValueKey(
+                                        hasText
+                                            ? 'send'
+                                            : (_isRecording ? 'stop' : 'mic'),
+                                      ),
+                                      icon: hasText
+                                          ? HugeIcons.strokeRoundedArrowUp01
+                                          : (_isRecording
+                                                ? HugeIcons
+                                                      .strokeRoundedTick02
+                                                : HugeIcons
+                                                      .strokeRoundedMic01),
+                                      color: Colors.white,
+                                      size: 19,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+            ),
                 ],
               ),
             ),
-          ],
-        ),
 
         // Floating Frosted Liquid Glassmorphic Top Bar
         Positioned(

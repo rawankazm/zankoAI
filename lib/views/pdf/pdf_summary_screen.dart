@@ -32,14 +32,27 @@ class _PdfSummaryScreenState extends State<PdfSummaryScreen> {
   List<String> _keyPoints = [];
   String? _translation;
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   @override
   void initState() {
     super.initState();
     if (widget.initialFileName != null && widget.initialFileName!.isNotEmpty) {
+      final lang = Provider.of<LanguageProvider>(context, listen: false);
       _selectedFileName = widget.initialFileName!;
       _selectedFileContent =
           widget.initialFileContent ?? 'Content of ${widget.initialFileName}';
-      _selectedFileSize = '2.5 مێگابایت';
+      _selectedFileSize = _l(
+        lang,
+        en: '2.5 MB',
+        ar: '2.5 ميجابايت',
+        ku: '2.5 مێگابایت',
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_selectedFileContent != null) {
           _generateSummary(_selectedFileContent!);
@@ -49,6 +62,7 @@ class _PdfSummaryScreenState extends State<PdfSummaryScreen> {
   }
 
   Future<void> _pickFile() async {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     try {
       final parsed = await DocumentParserService.pickAndExtractDocument();
 
@@ -66,7 +80,16 @@ class _PdfSummaryScreenState extends State<PdfSummaryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('کێشەیەک لە هەڵبژاردنی فایلدا ڕوویدا: $e')),
+          SnackBar(
+            content: Text(
+              _l(
+                lang,
+                en: 'An error occurred while picking the file: $e',
+                ar: 'حدث خطأ أثناء اختيار الملف: $e',
+                ku: 'کێشەیەک لە هەڵبژاردنی فایلدا ڕوویدا: $e',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -114,15 +137,42 @@ class _PdfSummaryScreenState extends State<PdfSummaryScreen> {
   }
 
   void _setMockAcademicSummary() {
-    final fileName = _selectedFileName ?? 'ڕاپۆرت و فایلی وانە';
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
+    final fileName =
+        _selectedFileName ??
+        _l(
+          lang,
+          en: 'Lecture Document',
+          ar: 'ملف المحاضرة',
+          ku: 'ڕاپۆرت و فایلی وانە',
+        );
     final content = _selectedFileContent ?? '';
     final snippet = content.trim().length > 180
         ? content.trim().substring(0, 180)
         : content.trim();
 
     setState(() {
-      _pdfSummary =
-          '''
+      _pdfSummary = _l(
+        lang,
+        en: '''
+📄 **Summary of: $fileName**
+
+---
+
+• This lecture focuses on analyzing the core topics as follows:
+• "$snippet..."
+• Connecting key formulas and concepts to exam-style questions for preparation.
+''',
+        ar: '''
+📄 **ملخص ملف: $fileName**
+
+---
+
+• تركز هذه المحاضرة على تحليل المواضيع الأساسية على النحو التالي:
+• "$snippet..."
+• ربط القوانين والمفاهيم الرئيسية بأسئلة الامتحان للتحضير الفعال.
+''',
+        ku: '''
 📄 **کورتکراوەی فایلی: $fileName**
 
 ---
@@ -130,11 +180,27 @@ class _PdfSummaryScreenState extends State<PdfSummaryScreen> {
 • ئەم وانەیە تیشک دەخاتە سەر شیکردنەوەی بابەتە سەرەکییەکان بەم شێوەیەی خوارەوە:
 • "$snippet..."
 • بەستنەوەی هاوکێشە سەرەکییەکان بە شێوازی پرسیارەکان بۆ ئامادەکاری تاقیکردنەوە.
-''';
+''',
+      );
       _keyPoints = [
-        "پێناسەی چەمکە سەرەکییەکان لە فایلی ($fileName)",
-        "شیکردنەوەی هاوکێشە و چەمکە دیاریکراوەکانی ناو دەقەکە",
-        "پۆلێنکردنی بڕگەکان بۆ پێداچوونەوەی خێرا پیش تاقیکردنەوە",
+        _l(
+          lang,
+          en: 'Core concept definitions in ($fileName)',
+          ar: 'تعريف المفاهيم الأساسية في ملف ($fileName)',
+          ku: 'پێناسەی چەمکە سەرەکییەکان لە فایلی ($fileName)',
+        ),
+        _l(
+          lang,
+          en: 'Analysis of key formulas and principles in the text',
+          ar: 'تحليل المعادلات والمفاهيم المحددة في النص',
+          ku: 'شیکردنەوەی هاوکێشە و چەمکە دیاریکراوەکانی ناو دەقەکە',
+        ),
+        _l(
+          lang,
+          en: 'Structured sections for rapid exam review',
+          ar: 'تصنيف الفقرات للمراجعة السريعة قبل الامتحان',
+          ku: 'پۆلێنکردنی بڕگەکان بۆ پێداچوونەوەی خێرا پیش تاقیکردنەوە',
+        ),
       ];
       _translation =
           '''
@@ -287,8 +353,19 @@ It structures key academic definitions for rapid study and exam preparation.
                                   .saveOfflineItem(
                                     category: 'summary',
                                     title:
-                                        _selectedFileName ?? 'کورتکراوەی PDF',
-                                    courseName: 'بەڵگەنامەی PDF',
+                                        _selectedFileName ??
+                                        _l(
+                                          langProvider,
+                                          en: 'PDF Summary',
+                                          ar: 'ملخص PDF',
+                                          ku: 'کورتکراوەی PDF',
+                                        ),
+                                    courseName: _l(
+                                      langProvider,
+                                      en: 'PDF Document',
+                                      ar: 'مستند PDF',
+                                      ku: 'بەڵگەنامەی PDF',
+                                    ),
                                     payload: {'summaryText': _pdfSummary ?? ''},
                                   );
                               if (context.mounted) {
@@ -312,9 +389,14 @@ It structures key academic definitions for rapid study and exam preparation.
                               ),
                             ),
                             icon: const Icon(Icons.download_rounded, size: 16),
-                            label: const Text(
-                              'ئۆفلاین 📥',
-                              style: TextStyle(
+                            label: Text(
+                              _l(
+                                langProvider,
+                                en: 'Offline 📥',
+                                ar: 'حفظ 📥',
+                                ku: 'ئۆفلاین 📥',
+                              ),
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -334,7 +416,12 @@ It structures key academic definitions for rapid study and exam preparation.
                                         _selectedFileName ?? t('document'),
                                     fileContent:
                                         _selectedFileContent ??
-                                        'دەقی بەڵگەنامەکە بەردەست نییە یان دەرهێنانی دەقەکە کێشەی تێدایە.',
+                                        _l(
+                                          langProvider,
+                                          en: 'Document text is unavailable or could not be extracted.',
+                                          ar: 'نص المستند غير متوفر أو تعذر استخراجه.',
+                                          ku: 'دەقی بەڵگەنامەکە بەردەست نییە یان دەرهێنانی دەقەکە کێشەی تێدایە.',
+                                        ),
                                     pdfBytes: _selectedFileBytes,
                                   ),
                                 ),
@@ -355,9 +442,14 @@ It structures key academic definitions for rapid study and exam preparation.
                               Icons.chrome_reader_mode_rounded,
                               size: 16,
                             ),
-                            label: const Text(
-                              'خوێندنەوە / Read',
-                              style: TextStyle(
+                            label: Text(
+                              _l(
+                                langProvider,
+                                en: 'Read',
+                                ar: 'قراءة',
+                                ku: 'خوێندنەوە',
+                              ),
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -431,7 +523,12 @@ It structures key academic definitions for rapid study and exam preparation.
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.arrow_left, size: 20),
+                                  Icon(
+                                    langProvider.isRtl
+                                        ? Icons.arrow_left
+                                        : Icons.arrow_right,
+                                    size: 20,
+                                  ),
                                   Expanded(
                                     child: Text(
                                       point,
@@ -507,52 +604,71 @@ class DocumentReaderScreen extends StatefulWidget {
 class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
   double _fontSize = 15.0;
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   @override
   Widget build(BuildContext context) {
+    final lang = Provider.of<LanguageProvider>(context);
+
     if (widget.pdfBytes != null && widget.pdfBytes!.isNotEmpty) {
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(widget.fileName, style: const TextStyle(fontSize: 14)),
-          centerTitle: true,
+      return Directionality(
+        textDirection: lang.textDirection,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(widget.fileName, style: const TextStyle(fontSize: 14)),
+            centerTitle: true,
+          ),
+          body: SfPdfViewer.memory(widget.pdfBytes!),
         ),
-        body: SfPdfViewer.memory(widget.pdfBytes!),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.fileName, style: const TextStyle(fontSize: 14)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.zoom_in),
-            onPressed: () {
-              setState(() {
-                if (_fontSize < 28.0) _fontSize += 1.5;
-              });
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.zoom_out),
-            onPressed: () {
-              setState(() {
-                if (_fontSize > 12.0) _fontSize -= 1.5;
-              });
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: _buildFormattedParagraphs(context, widget.fileContent),
+    return Directionality(
+      textDirection: lang.textDirection,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.fileName, style: const TextStyle(fontSize: 14)),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.zoom_in),
+              onPressed: () {
+                setState(() {
+                  if (_fontSize < 28.0) _fontSize += 1.5;
+                });
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.zoom_out),
+              onPressed: () {
+                setState(() {
+                  if (_fontSize > 12.0) _fontSize -= 1.5;
+                });
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: _buildFormattedParagraphs(context, widget.fileContent, lang),
+        ),
       ),
     );
   }
 
-  Widget _buildFormattedParagraphs(BuildContext context, String rawText) {
+  Widget _buildFormattedParagraphs(
+    BuildContext context,
+    String rawText,
+    LanguageProvider lang,
+  ) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final cleanText = _getCleanDisplayContent(rawText);
+    final cleanText = _getCleanDisplayContent(rawText, lang);
 
     // Split into sentences and group into logical readable 3-sentence paragraphs
     final rawSentences = cleanText.split(RegExp(r'(?<=[.!?])\s+'));
@@ -682,7 +798,12 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'بەشی $idx',
+                    _l(
+                      lang,
+                      en: 'Section $idx',
+                      ar: 'القسم $idx',
+                      ku: 'بەشی $idx',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -731,8 +852,15 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
     return (garbledCount / s.length) > 0.03;
   }
 
-  String _getCleanDisplayContent(String raw) {
-    if (raw.trim().isEmpty) return 'دەقی بەڵگەنامەکە بەردەست نییە.';
+  String _getCleanDisplayContent(String raw, LanguageProvider lang) {
+    if (raw.trim().isEmpty) {
+      return _l(
+        lang,
+        en: 'Document text is not available.',
+        ar: 'نص المستند غير متوفر.',
+        ku: 'دەقی بەڵگەنامەکە بەردەست نییە.',
+      );
+    }
 
     // Replace single line-breaks between words with spaces so text never breaks vertically per word!
     String formatted = raw
@@ -764,20 +892,65 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
         return clean.length > 15000 ? clean.substring(0, 15000) : clean;
       }
 
-      return _generateDynamicDocumentSummary(widget.fileName);
+      return _generateDynamicDocumentSummary(widget.fileName, lang);
     }
 
     return formatted.length > 15000 ? formatted.substring(0, 15000) : formatted;
   }
 
-  String _generateDynamicDocumentSummary(String fileName) {
+  String _generateDynamicDocumentSummary(
+    String fileName,
+    LanguageProvider lang,
+  ) {
     final cleanName = fileName
         .replaceAll('.pdf', '')
         .replaceAll('_', ' ')
         .replaceAll('-', ' ')
         .trim();
 
-    return '''
+    return _l(
+      lang,
+      en: '''
+📚 **Key Summary & Reading Guide for: "$cleanName"**
+
+📖 **Uploaded File**: $fileName
+🎯 **Academic Topic**: Analysis of core principles and text concepts in ($cleanName)
+
+---
+
+📌 **1. Key Definitions & Concepts**:
+• This section of **"$cleanName"** highlights the core fundamentals and scientific formulas related to the topic.
+• Defines foundational concepts and clarifies connections between different sections for easier study.
+
+⚡ **2. Core Principles & Formulas**:
+• Focuses on the most important rules and scientific formulas that frequently appear in exams for ($cleanName).
+• Encourages logical understanding of complex topics rather than rote memorization for top grades.
+
+💡 **3. Summary & Exam Advice**:
+• **"$cleanName"** has been analyzed by ZankoAI to quickly distill its key takeaways.
+• You can use the **"Summarize / 🪄"** or **"AI Quiz"** buttons on the previous screen to generate practice quizzes from this document.
+''',
+      ar: '''
+📚 **الملخص الرئيسي ودليل قراءة المستند: "$cleanName"**
+
+📖 **اسم الملف المرفوع**: $fileName
+🎯 **الموضوع الأكاديمي**: تحليل المبادئ والقواعد النصية في ملف ($cleanName)
+
+---
+
+📌 **١- التعريفات والمفاهيم الأساسية**:
+• يسلط هذا القسم من ملف **"$cleanName"** الضوء على تحليل المبادئ الأساسية والصيغ العلمية المرتبطة بالموضوع.
+• تعريف المفاهيم الجوهرية وتوضيح العلاقات بين الأقسام المختلفة لتسهيل الدراسة على الطلاب.
+
+⚡ **٢- المبادئ العلمية والصيغ الأساسية**:
+• التركيز على أهم القوانين والصيغ العلمية التي تتكرر في امتحانات مادة ($cleanName).
+• الفهم المنطقي للمفاهيم المعقدة بدلاً من الحفظ المجرد لضمان درجات عالية.
+
+💡 **٣- الخلاصة ونصيحة الامتحان**:
+• تم تحليل ملف **"$cleanName"** بواسطة ذكاء ZankoAI الاصطناعي لتلخيص أهم نقاطه بسرعة.
+• يمكنك استخدام زر **"ملخص / 🪄"** أو **"اختبار AI"** في الشاشة السابقة لإنشاء اختبارات تدريبية على هذا الملف.
+''',
+      ku: '''
 📚 **پۆختەی سەرەکی و خوێندنەوەی بەڵگەنامەی: "$cleanName"**
 
 📖 **ناونیشانی فایلی بارکراو**: $fileName
@@ -796,6 +969,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen> {
 💡 **٣- ئەنجامگیری و تێبینی کۆتایی (Summary & Exam Advice)**:
 • فایلی **"$cleanName"** لەلایەن زیرەکی دەستکردی ZankoAI شیکارکراوە تاوەکو بە زوویی خاڵە سەرەکییەکانت بۆ بپوختێنێتەوە.
 • دەتوانیت لە شاشەی پێشوو دوگمەی **"کورتکردنەوە / 🪄"** یان **"تاقیکردنەوەی AI"** دابگریت بۆ دروستکردنی تاقیکردنەوە لەسەر ئەم فایلە.
-''';
+''',
+    );
   }
 }

@@ -152,326 +152,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
-  void _showWeeklySummarySheet() {
-    HapticFeedback.lightImpact();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dbService = Provider.of<DatabaseService>(context, listen: false);
-    final lang = Provider.of<LanguageProvider>(context, listen: false);
-    String t(String key) => lang.translate(key);
-
-    final StringBuffer fullTextBuffer = StringBuffer();
-    if (lang.isEnglish) {
-      fullTextBuffer.writeln('Weekly Schedule Breakdown:');
-    } else if (lang.isArabic) {
-      fullTextBuffer.writeln('جدول المحاضرات الأسبوعي:');
-    } else {
-      fullTextBuffer.writeln('پوختەی هەفتانەی وانەکان:');
-    }
-
-    for (final day in _kurdishDays) {
-      final lectures = dbService.schedule
-          .where((l) => _isSameDay(l.dayName, day))
-          .toList();
-      final daySummary = _getDaySummaryText(day, lectures, lang);
-      fullTextBuffer.writeln(daySummary);
-    }
-    final fullText = fullTextBuffer.toString();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (modalCtx, setSheetState) {
-            final isSpeakingAll = _isPlayingVoice && _speakingText == fullText;
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.85,
-              ),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF161B22) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 30,
-                    offset: const Offset(0, -10),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Directionality(
-                textDirection: lang.textDirection,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 5,
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.grey[700] : const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            CupertinoIcons.sparkles,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                t('schedule_summary_title'),
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                  color: isDark ? Colors.white : ZankoColors.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                '${dbService.schedule.length} ${t('schedule_lectures_count')}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark ? Colors.grey[400] : ZankoColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(CupertinoIcons.xmark_circle_fill),
-                          color: isDark ? Colors.grey[500] : const Color(0xFF94A3B8),
-                          onPressed: () {
-                            KurdishTtsService().stop();
-                            Navigator.pop(sheetCtx);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Voice reading banner
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: ZankoColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: ZankoColors.primary.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isSpeakingAll
-                                ? CupertinoIcons.speaker_3_fill
-                                : CupertinoIcons.speaker_2_fill,
-                            color: ZankoColors.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              isSpeakingAll
-                                  ? 'دەنگی خوێندنەوەی هەفتانە چالاکە...'
-                                  : t('listen_schedule'),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: ZankoColors.primary,
-                              ),
-                            ),
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              _toggleSpeakText(fullText);
-                              setSheetState(() {});
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isSpeakingAll
-                                  ? const Color(0xFFEF4444)
-                                  : ZankoColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              elevation: 0,
-                            ),
-                            icon: Icon(
-                              isSpeakingAll
-                                  ? CupertinoIcons.stop_fill
-                                  : CupertinoIcons.play_arrow_solid,
-                              size: 14,
-                            ),
-                            label: Text(
-                              isSpeakingAll ? 'وەستان' : 'گوێگرتن',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // List of days
-                    Expanded(
-                      child: ListView.separated(
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: _kurdishDays.length,
-                        separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-                        itemBuilder: (context, idx) {
-                          final day = _kurdishDays[idx];
-                          final lectures = dbService.schedule
-                              .where((l) => _isSameDay(l.dayName, day))
-                              .toList();
-                          final dayColor = _cardColors[idx % _cardColors.length];
-                          final hasLectures = lectures.isNotEmpty;
-
-                          return Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF21262D) : const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: hasLectures
-                                    ? dayColor.withValues(alpha: 0.3)
-                                    : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: dayColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      _translateDay(day, lang),
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        color: isDark ? Colors.white : ZankoColors.textPrimary,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: hasLectures
-                                            ? dayColor.withValues(alpha: 0.15)
-                                            : const Color(0xFF10B981).withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        hasLectures
-                                            ? '${lectures.length} ${t('schedule_lectures_count')}'
-                                            : '🎉 ${t('off_day')}',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: hasLectures ? dayColor : const Color(0xFF10B981),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                if (!hasLectures)
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        CupertinoIcons.sun_max_fill,
-                                        size: 15,
-                                        color: Color(0xFF10B981),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          t('day_off_desc'),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: isDark
-                                                ? const Color(0xFF6EE7B7)
-                                                : const Color(0xFF059669),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                else
-                                  ...lectures.map((l) => Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          CupertinoIcons.circle_fill,
-                                          size: 5,
-                                          color: dayColor,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            '${l.courseName} (${l.time})${l.location.isNotEmpty && l.location != 'دیارینەکراوە' ? ' - ${l.location}' : ''}',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDark ? Colors.grey[200] : const Color(0xFF334155),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   Future<void> _pickAndScanScheduleImage() async {
     HapticFeedback.lightImpact();
     if (kIsWeb) {
@@ -522,9 +202,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                        ),
+                        color: Color(0xFF3B82F6),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -816,6 +494,29 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     return false;
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
+  String _stageShortLabel(String stg, LanguageProvider lang) {
+    if (stg == 'قۆناغی ١') {
+      return _l(lang, en: 'Stage 1', ar: 'المرحلة ١', ku: 'قۆناغی ١');
+    }
+    if (stg == 'قۆناغی ٢') {
+      return _l(lang, en: 'Stage 2', ar: 'المرحلة ٢', ku: 'قۆناغی ٢');
+    }
+    if (stg == 'قۆناغی ٣') {
+      return _l(lang, en: 'Stage 3', ar: 'المرحلة ٣', ku: 'قۆناغی ٣');
+    }
+    if (stg == 'قۆناغی ٤') {
+      return _l(lang, en: 'Stage 4', ar: 'المرحلة ٤', ku: 'قۆناغی ٤');
+    }
+    return stg;
+  }
+
   String _stageDisplayTitle(String stg, LanguageProvider lang) {
     if (stg == 'all') {
       return lang.isEnglish
@@ -1002,9 +703,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF3B82F6), Color(0xFF10B981)],
-                            ),
+                            color: Color(0xFF3B82F6),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -1058,13 +757,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isDark
-                                      ? [const Color(0xFF1F2937), const Color(0xFF111827)]
-                                      : [const Color(0xFFEFF6FF), const Color(0xFFF3E8FF)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
+                                color: isDark
+                                    ? const Color(0xFF1F2937)
+                                    : const Color(0xFFEFF6FF),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
                                   color: ZankoColors.primary.withValues(alpha: 0.25),
@@ -1109,7 +804,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                         Text(
                                           summary.isNotEmpty
                                               ? summary
-                                              : 'خشتەکە بە سەرکەوتوویی لە وێنەکەوە شیکار کرا و وانەکان بە پێی ڕۆژەکان دۆزرانەوە.',
+                                              : _l(
+                                                  lang,
+                                                  en: 'Schedule analyzed successfully from the image and lectures were organized by day.',
+                                                  ar: 'تم تحليل الجدول بنجاح من الصورة وتم فرز المحاضرات حسب الأيام.',
+                                                  ku: 'خشتەکە بە سەرکەوتوویی لە وێنەکەوە شیکار کرا و وانەکان بە پێی ڕۆژەکان دۆزرانەوە.',
+                                                ),
                                           maxLines: 4,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -1139,7 +839,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   isSpeakingSummary
-                                                      ? 'وەستان'
+                                                      ? _l(lang, en: 'Stop', ar: 'إيقاف', ku: 'وەستان')
                                                       : t('listen_schedule'),
                                                   style: TextStyle(
                                                     fontSize: 11,
@@ -1520,7 +1220,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                                               borderRadius: BorderRadius.circular(6),
                                                             ),
                                                             child: Text(
-                                                              lecture.stage,
+                                                              _stageShortLabel(lecture.stage, lang),
                                                               style: TextStyle(
                                                                 fontSize: 10,
                                                                 fontWeight: FontWeight.bold,
@@ -1982,10 +1682,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     StateSetter setModalState,
   ) async {
     HapticFeedback.lightImpact();
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     final startTime = await showTimePicker(
       context: context,
       initialTime: const TimeOfDay(hour: 8, minute: 30),
-      helpText: 'کاتی دەستپێکردن (Start Time)',
+      helpText: _l(
+        lang,
+        en: 'Start Time',
+        ar: 'وقت البدء',
+        ku: 'کاتی دەستپێکردن',
+      ),
     );
     if (startTime == null || !context.mounted) return;
 
@@ -1995,7 +1701,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         hour: (startTime.hour + 1) % 24,
         minute: (startTime.minute + 30) % 60,
       ),
-      helpText: 'کاتی کۆتایی (End Time)',
+      helpText: _l(
+        lang,
+        en: 'End Time',
+        ar: 'وقت الانتهاء',
+        ku: 'کاتی کۆتایی',
+      ),
     );
     if (endTime == null || !context.mounted) return;
 
@@ -2548,6 +2259,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
+  String _stripEmojis(String text) {
+    return text
+        .replaceAll(
+          RegExp(
+            r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]',
+            unicode: true,
+          ),
+          '',
+        )
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -2655,7 +2379,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               // Horizontal Day Selector (shown in Daily View)
               if (!_viewAllDays) ...[
                 SizedBox(
-                  height: 54,
+                  height: 44,
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     scrollDirection: Axis.horizontal,
@@ -2676,51 +2400,32 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           setState(() => _selectedDay = day);
                         },
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
+                          duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 14,
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? ZankoColors.primary
                                 : (isDark
-                                      ? const Color(0xFF161B22)
+                                      ? const Color(0xFF131926)
                                       : Colors.white),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSelected
                                   ? ZankoColors.primary
                                   : (isToday
                                         ? ZankoColors.primary.withValues(
-                                            alpha: 0.6,
+                                            alpha: 0.55,
                                           )
                                         : (isDark
                                               ? Colors.white.withValues(
                                                   alpha: 0.08,
                                                 )
                                               : const Color(0xFFE2E8F0))),
-                              width: isToday && !isSelected ? 1.5 : 1.0,
+                              width: isToday && !isSelected ? 1.4 : 1.0,
                             ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: ZankoColors.primary.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: isDark ? 0.2 : 0.03,
-                                      ),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -2729,67 +2434,45 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 _translateDay(day, langProvider),
                                 style: TextStyle(
                                   fontWeight: isSelected
-                                      ? FontWeight.w900
-                                      : FontWeight.bold,
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
                                   fontSize: 13,
                                   color: isSelected
                                       ? Colors.white
                                       : (isDark
-                                            ? Colors.white
+                                            ? Colors.white.withValues(
+                                                alpha: 0.85,
+                                              )
                                             : ZankoColors.textPrimary),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              if (lectureCount > 0)
+                              if (lectureCount > 0) ...[
+                                const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 6,
-                                    vertical: 2,
+                                    vertical: 1.5,
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? Colors.white.withValues(alpha: 0.25)
+                                        ? Colors.white.withValues(alpha: 0.22)
                                         : ZankoColors.primary.withValues(
-                                            alpha: 0.15,
+                                            alpha: 0.14,
                                           ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     '$lectureCount',
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
                                       color: isSelected
                                           ? Colors.white
                                           : ZankoColors.primary,
                                     ),
                                   ),
-                                )
-                              else
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Colors.white.withValues(alpha: 0.25)
-                                        : const Color(0xFF10B981).withValues(
-                                            alpha: 0.15,
-                                          ),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '🎉 ${t('off_day')}',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : const Color(0xFF10B981),
-                                    ),
-                                  ),
                                 ),
+                              ],
                             ],
                           ),
                         ),
@@ -2846,215 +2529,85 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     String Function(String) t,
   ) {
     final hasLectures = todayLectures.isNotEmpty;
+    final primary = ZankoColors.primary;
+    final cardBg = isDark ? const Color(0xFF131926) : Colors.white;
+    final borderCol = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+    final textSecondary =
+        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-              : [const Color(0xFF0F6CBD), const Color(0xFF024A9B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.white.withValues(alpha: 0.2),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? Colors.black.withValues(alpha: 0.4)
-                : ZankoColors.primary.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderCol),
       ),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _getFormattedDate(lang),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                Text(
+                  _getFormattedDate(lang),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: textPrimary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 2),
                 Text(
                   hasLectures
                       ? '${todayLectures.length} ${t('lectures_today_count')}'
-                      : t('day_off_title'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  hasLectures
-                      ? '${t('schedule_title')}: ${todayLectures.first.courseName} (${todayLectures.first.time})'
-                      : t('day_off_sub'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                      : _stripEmojis(t('off_day')),
                   style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w500,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: hasLectures ? primary : textSecondary,
                   ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    GestureDetector(
-                      onTap: _pickAndScanScheduleImage,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white30),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.camera_viewfinder,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              t('scan_schedule_ai'),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _showWeeklySummarySheet,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.sparkles,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              t('schedule_summary_title'),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
           ),
-          if (hasLectures) ...[
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${todayLectures.length}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+          const SizedBox(width: 10),
+          Material(
+            color: primary,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: _pickAndScanScheduleImage,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      CupertinoIcons.camera_viewfinder,
+                      size: 15,
                       color: Colors.white,
                     ),
-                  ),
-                  Text(
-                    t('schedule_lectures_count'),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white70,
+                    const SizedBox(width: 6),
+                    Text(
+                      _stripEmojis(t('scan_schedule_ai')),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ] else ...[
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('🎉', style: TextStyle(fontSize: 18)),
-                  const SizedBox(height: 2),
-                  Text(
-                    t('off_day'),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
@@ -3068,7 +2621,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     String Function(String) t,
   ) {
     final summaryText = _getDaySummaryText(dayName, lectures, lang);
-    final isSpeakingThis = _isPlayingVoice && _speakingText == summaryText;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -3093,12 +2645,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ZankoColors.primary.withValues(alpha: 0.2),
-                  const Color(0xFF8B5CF6).withValues(alpha: 0.2),
-                ],
-              ),
+              color: ZankoColors.primary.withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -3148,18 +2695,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: Icon(
-              isSpeakingThis
-                  ? CupertinoIcons.stop_circle_fill
-                  : CupertinoIcons.speaker_2_fill,
-              color: isSpeakingThis ? const Color(0xFFEF4444) : ZankoColors.primary,
-              size: 22,
-            ),
-            tooltip: t('listen_schedule'),
-            onPressed: () => _toggleSpeakText(summaryText),
-          ),
         ],
       ),
     );
@@ -3172,239 +2707,90 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     String Function(String) t,
   ) {
     if (lectures.isEmpty) {
-      final offDayVoiceText = _getDaySummaryText(_selectedDay, lectures, lang);
-      final isSpeakingThis = _isPlayingVoice && _speakingText == offDayVoiceText;
+      final primary = ZankoColors.primary;
+      final cardBg = isDark ? const Color(0xFF131926) : Colors.white;
+      final borderCol = isDark
+          ? Colors.white.withValues(alpha: 0.08)
+          : const Color(0xFFE2E8F0);
+      final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
+      final textSecondary =
+          isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
       return Center(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Off Day Celebration Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [
-                            const Color(0xFF064E3B).withValues(alpha: 0.35),
-                            const Color(0xFF0F172A),
-                          ]
-                        : [
-                            const Color(0xFFECFDF5),
-                            const Color(0xFFF0FDF4),
-                          ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(22, 30, 22, 24),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: borderCol),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: isDark ? 0.16 : 0.10),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.35 : 0.4),
-                    width: 1.5,
+                  child: Icon(
+                    CupertinoIcons.calendar_today,
+                    color: primary,
+                    size: 28,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.15 : 0.08),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
                 ),
-                child: Column(
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 88,
-                          height: 88,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                          ),
-                        ),
-                        Container(
-                          width: 68,
-                          height: 68,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF10B981).withValues(alpha: 0.25),
-                          ),
-                          child: const Icon(
-                            CupertinoIcons.sun_max_fill,
-                            color: Color(0xFF10B981),
-                            size: 38,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF10B981), Color(0xFF059669)],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('🎉 ', style: TextStyle(fontSize: 12)),
-                          Text(
-                            t('off_day'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${_translateDay(_selectedDay, lang)} • ${t('off_day')}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? Colors.white : const Color(0xFF065F46),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t('day_off_desc'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? const Color(0xFFD1FAE5) : const Color(0xFF047857),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      t('enjoy_day_off'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? Colors.grey[400]
-                            : const Color(0xFF065F46).withValues(alpha: 0.75),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Kurdish TTS button
-                    InkWell(
-                      onTap: () => _toggleSpeakText(offDayVoiceText),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.black.withValues(alpha: 0.3)
-                              : Colors.white.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isSpeakingThis
-                                  ? CupertinoIcons.stop_circle_fill
-                                  : CupertinoIcons.speaker_2_fill,
-                              color: isSpeakingThis
-                                  ? const Color(0xFFEF4444)
-                                  : const Color(0xFF10B981),
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isSpeakingThis
-                                  ? t('stop_listening')
-                                  : t('listen_schedule'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF065F46),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: _pickAndScanScheduleImage,
-                    icon: const Icon(CupertinoIcons.camera_viewfinder, size: 18),
-                    label: Text(t('scan_schedule_ai')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8B5CF6),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 2,
-                    ),
+                const SizedBox(height: 16),
+                Text(
+                  '${_translateDay(_selectedDay, lang)} • ${_stripEmojis(t('off_day'))}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: textPrimary,
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openLectureSheet(defaultDay: _selectedDay),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _stripEmojis(t('day_off_desc')),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: () =>
+                        _openLectureSheet(defaultDay: _selectedDay),
                     icon: const Icon(CupertinoIcons.add, size: 18),
-                    label: Text(t('add_lecture')),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isDark ? Colors.white70 : ZankoColors.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 14,
+                    label: Text(
+                      _stripEmojis(t('add_lecture')),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                       ),
-                      side: BorderSide(
-                        color: isDark
-                            ? Colors.white24
-                            : ZankoColors.primary.withValues(alpha: 0.5),
-                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -3545,7 +2931,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('🎉 ', style: TextStyle(fontSize: 10)),
+                                const SizedBox.shrink(),
                                 Text(
                                   t('off_day'),
                                   style: const TextStyle(
@@ -3602,7 +2988,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${_translateDay(day, lang)} • ${t('off_day')} 🎉',
+                                  '${_translateDay(day, lang)} • ${_stripEmojis(t('off_day'))}',
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
@@ -3667,6 +3053,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     bool isDark,
     String Function(String) t,
   ) {
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -3695,13 +3082,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               // Coloured accent vertical indicator bar
               Container(
                 width: 6,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [accentColor, accentColor.withValues(alpha: 0.4)],
-                  ),
-                ),
+                color: accentColor,
               ),
               Expanded(
                 child: Padding(
@@ -3761,7 +3142,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 ),
                               ),
                               child: Text(
-                                lecture.stage,
+                                _stageShortLabel(lecture.stage, lang),
                                 style: TextStyle(
                                   color: accentColor,
                                   fontSize: 11,

@@ -103,6 +103,8 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   RealtimeChannel? _notificationChannel;
+  int _realtimeErrorCount = 0;
+  bool _supabaseReachable = true;
 
   static const String _prefReadNotificationsKey = 'zanko_read_notifications_v1';
   static const String _prefDeletedNotificationsKey =
@@ -241,10 +243,20 @@ class NotificationService {
     try {
       await init();
 
-      // 1. Supabase Realtime Channel
-      _notificationChannel?.unsubscribe();
+      // 1. Sync unread count first; skip Realtime WebSocket if Supabase host is unreachable
+      await checkNotifications(userId, isVip);
+      if (!_supabaseReachable) {
+        return;
+      }
+
+      // 2. Supabase Realtime Channel
+      final existingChannel = _notificationChannel;
+      if (existingChannel != null) {
+        unawaited(Supabase.instance.client.removeChannel(existingChannel));
+      }
+      _realtimeErrorCount = 0;
       final channelKey = userId.isNotEmpty ? userId : 'broadcast_all';
-      _notificationChannel = Supabase.instance.client
+      final channel = Supabase.instance.client
           .channel('public_notifications_stream_$channelKey')
           .onPostgresChanges(
             event: PostgresChangeEvent.insert,
@@ -300,15 +312,25 @@ class NotificationService {
             },
           );
 
-      _notificationChannel?.subscribe((status, [error]) {
+      _notificationChannel = channel;
+      channel.subscribe((status, [error]) {
         debugPrint('[NotificationService] Realtime channel status: $status');
+        if (status == RealtimeSubscribeStatus.subscribed) {
+          _realtimeErrorCount = 0;
+          return;
+        }
         if (error != null) {
           debugPrint('[NotificationService] Realtime channel error: $error');
         }
+        if (status == RealtimeSubscribeStatus.channelError ||
+            status == RealtimeSubscribeStatus.timedOut) {
+          _realtimeErrorCount++;
+          if (_realtimeErrorCount >= 2 && _notificationChannel == channel) {
+            _notificationChannel = null;
+            unawaited(Supabase.instance.client.removeChannel(channel));
+          }
+        }
       });
-
-      // 2. Silently sync unread count once on connect
-      unawaited(checkNotifications(userId, isVip));
     } catch (e) {
       debugPrint('Notice on notifications listener: $e');
     }
@@ -379,7 +401,9 @@ class NotificationService {
         if (!isRead) unread++;
       }
       unreadCountNotifier.value = unread;
+      _supabaseReachable = true;
     } catch (e) {
+      _supabaseReachable = false;
       debugPrint('[NotificationService] Notice syncing unread count: $e');
     }
   }

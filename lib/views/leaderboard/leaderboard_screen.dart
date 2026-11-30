@@ -120,11 +120,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF6C5CE7), Color(0xFF4834D4)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: const Color(0xFF6C5CE7),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
@@ -730,14 +726,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             height: height,
             width: double.infinity,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  badgeColor.withValues(alpha: 0.6),
-                  badgeColor.withValues(alpha: 0.2),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
+              color: badgeColor.withValues(alpha: 0.35),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(16),
               ),

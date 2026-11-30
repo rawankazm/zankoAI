@@ -681,11 +681,7 @@ class _KurdishVoiceTutorScreenState extends State<KurdishVoiceTutorScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [ZankoColors.primary, ZankoColors.accent],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: ZankoColors.primary,
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
@@ -848,12 +844,7 @@ class _KurdishVoiceTutorScreenState extends State<KurdishVoiceTutorScreen> {
             padding: const EdgeInsets.all(14),
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ZankoColors.primary.withValues(alpha: 0.12),
-                  ZankoColors.accent.withValues(alpha: 0.08),
-                ],
-              ),
+              color: ZankoColors.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: ZankoColors.primary.withValues(alpha: 0.2),
@@ -915,13 +906,8 @@ class _KurdishVoiceTutorScreenState extends State<KurdishVoiceTutorScreen> {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    gradient: isActive
-                        ? LinearGradient(
-                            colors: [ZankoColors.primary, ZankoColors.accent],
-                          )
-                        : null,
                     color: isActive
-                        ? null
+                        ? ZankoColors.primary
                         : (isDark ? ZankoColors.darkCard : Colors.white),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
@@ -1158,9 +1144,7 @@ class _KurdishVoiceTutorScreenState extends State<KurdishVoiceTutorScreen> {
                   height: 56,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [ZankoColors.primary, ZankoColors.accent],
-                    ),
+                    color: ZankoColors.primary,
                     boxShadow: [
                       BoxShadow(
                         color: ZankoColors.primary.withValues(alpha: 0.4),
@@ -1297,11 +1281,7 @@ class _VoiceWaveformWidgetState extends State<VoiceWaveformWidget>
                 width: 3.5,
                 height: 32 * heightFactor,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [widget.primaryColor, widget.accentColor],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
+                  color: widget.primaryColor,
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: widget.isPlaying
                       ? [

@@ -622,11 +622,7 @@ class _FeatureIntroSheet extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: data.gradient,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: data.gradient.first,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -690,11 +686,7 @@ class _FeatureIntroSheet extends StatelessWidget {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: data.gradient,
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
+                                color: data.gradient.first,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(

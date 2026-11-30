@@ -68,6 +68,13 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
+  String _l(
+    LanguageProvider lang, {
+    required String en,
+    required String ar,
+    required String ku,
+  }) => lang.isEnglish ? en : (lang.isArabic ? ar : ku);
+
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -77,6 +84,7 @@ class _LoginScreenState extends State<LoginScreen>
     });
 
     final authService = Provider.of<AuthService>(context, listen: false);
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     bool success = false;
 
     try {
@@ -100,47 +108,102 @@ class _LoginScreenState extends State<LoginScreen>
       }
     } on TimeoutException {
       success = false;
-      _errorMessage = 'پڕۆسەکە کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.';
+      _errorMessage = _l(
+        lang,
+        en: 'The request timed out. Please check your internet connection.',
+        ar: 'انتهت مهلة الطلب. يرجى التحقق من اتصالك بالإنترنت.',
+        ku: 'پڕۆسەکە کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.',
+      );
     } catch (e) {
       success = false;
       final errStr = e.toString().toLowerCase();
       if (errStr.contains('ip-limit-exceeded') ||
           errStr.contains('٣ ناونیشانی ip') ||
           errStr.contains('ip limit')) {
-        _errorMessage =
-            '⛔ ناتوانیت لە زیاتر لە ٣ ناونیشانی IP جیاواز ئەکاونتەکەت بکەیتەوە.\nئەمە بۆ پاراستنی ئەکاونت و ڕێگرییە لە هاوبەشکردنی نایاسایی.';
+        _errorMessage = _l(
+          lang,
+          en: '⛔ You cannot access your account from more than 3 different IP addresses.\nThis is to protect your account and prevent unauthorized sharing.',
+          ar: '⛔ لا يمكنك فتح حسابك من أكثر من 3 عناوين IP مختلفة.\nهذا لحماية حسابك ومنع المشاركة غير المصرح بها.',
+          ku: '⛔ ناتوانیت لە زیاتر لە ٣ ناونیشانی IP جیاواز ئەکاونتەکەت بکەیتەوە.\nئەمە بۆ پاراستنی ئەکاونت و ڕێگرییە لە هاوبەشکردنی نایاسایی.',
+        );
       } else if (errStr.contains('email-already-in-use')) {
-        _errorMessage = 'ئەم ئیمەیڵە پێشتر تۆمار کراوە.';
+        _errorMessage = _l(
+          lang,
+          en: 'This email is already registered.',
+          ar: 'هذا البريد الإلكتروني مسجل بالفعل.',
+          ku: 'ئەم ئیمەیڵە پێشتر تۆمار کراوە.',
+        );
       } else if (errStr.contains('wrong-password') ||
           errStr.contains('invalid-credential') ||
           errStr.contains('invalid login credentials')) {
-        _errorMessage = 'وشەی نهێنی یان ئیمەیڵ هەڵەیە.';
+        _errorMessage = _l(
+          lang,
+          en: 'Incorrect email or password.',
+          ar: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+          ku: 'وشەی نهێنی یان ئیمەیڵ هەڵەیە.',
+        );
       } else if (errStr.contains('user-not-found') ||
           errStr.contains('user not found')) {
-        _errorMessage = 'هیچ هەژمارێک بەم ئیمەیڵە نەدۆزرایەوە.';
+        _errorMessage = _l(
+          lang,
+          en: 'No account found with this email.',
+          ar: 'لم يتم العثور على حساب بهذا البريد الإلكتروني.',
+          ku: 'هیچ هەژمارێک بەم ئیمەیڵە نەدۆزرایەوە.',
+        );
       } else if (errStr.contains('email not confirmed')) {
-        _errorMessage =
-            'تکایە سەرەتا ئیمەیڵەکەت لە ناو ئیمەیڵەکەتەوە پشتڕاست بکەرەوە، یاخود لە پەنێڵی Supabase بژاردەی Confirm Email بکوژێنەرەوە.';
+        _errorMessage = _l(
+          lang,
+          en: 'Please verify your email address from your inbox first.',
+          ar: 'يرجى تأكيد بريدك الإلكتروني من صندوق الوارد أولاً.',
+          ku: 'تکایە سەرەتا ئیمەیڵەکەت لە ناو ئیمەیڵەکەتەوە پشتڕاست بکەرەوە، یاخود لە پەنێڵی Supabase بژاردەی Confirm Email بکوژێنەرەوە.',
+        );
       } else if (errStr.contains('email_provider_disabled') ||
           errStr.contains('logins are disabled') ||
           errStr.contains('signups are disabled')) {
-        _errorMessage =
-            'بژاردەی ئیمەیڵ لە سێرڤەر (Supabase) ناچالاکە. تکایە لە Authentication > Providers بەشی Email چالاک بکە.';
+        _errorMessage = _l(
+          lang,
+          en: 'Email sign-in is currently disabled on the server.',
+          ar: 'تسجيل الدخول بالبريد الإلكتروني معطل حالياً على الخادم.',
+          ku: 'بژاردەی ئیمەیڵ لە سێرڤەر (Supabase) ناچالاکە. تکایە لە Authentication > Providers بەشی Email چالاک بکە.',
+        );
       } else if (errStr.contains('weak-password')) {
-        _errorMessage = 'وشەی نهێنی زۆر لاوازە (لانی کەم ٦ پیت).';
+        _errorMessage = _l(
+          lang,
+          en: 'Password is too weak (at least 6 characters).',
+          ar: 'كلمة المرور ضعيفة جداً (6 أحرف على الأقل).',
+          ku: 'وشەی نهێنی زۆر لاوازە (لانی کەم ٦ پیت).',
+        );
       } else if (errStr.contains('invalid-email') ||
           errStr.contains('invalid email')) {
-        _errorMessage = 'ئیمەیڵەکە شێوازێکی دروستی نییە.';
+        _errorMessage = _l(
+          lang,
+          en: 'Invalid email format.',
+          ar: 'تنسيق البريد الإلكتروني غير صالح.',
+          ku: 'ئیمەیڵەکە شێوازێکی دروستی نییە.',
+        );
       } else {
-        _errorMessage =
-            'پڕۆسەکە سەرکەوتوو نەبوو: ${e.toString().replaceAll('Exception: ', '').replaceAll('AuthException: ', '').replaceAll('AuthApiException: ', '')}';
+        final cleanErr = e
+            .toString()
+            .replaceAll('Exception: ', '')
+            .replaceAll('AuthException: ', '')
+            .replaceAll('AuthApiException: ', '');
+        _errorMessage = _l(
+          lang,
+          en: 'Operation failed: $cleanErr',
+          ar: 'فشلت العملية: $cleanErr',
+          ku: 'پڕۆسەکە سەرکەوتوو نەبوو: $cleanErr',
+        );
       }
     } finally {
       if (mounted && !success) {
         setState(() {
           _isLoading = false;
-          _errorMessage ??=
-              'پڕۆسەکە سەرکەوتوو نەبوو. تکایە زانیارییەکان بپشکنە.';
+          _errorMessage ??= _l(
+            lang,
+            en: 'Operation failed. Please check your credentials.',
+            ar: 'فشلت العملية. يرجى التحقق من بياناتك.',
+            ku: 'پڕۆسەکە سەرکەوتوو نەبوو. تکایە زانیارییەکان بپشکنە.',
+          );
         });
       }
     }
@@ -178,6 +241,7 @@ class _LoginScreenState extends State<LoginScreen>
       _errorMessage = null;
     });
 
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     bool success = false;
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
@@ -186,12 +250,21 @@ class _LoginScreenState extends State<LoginScreen>
           .timeout(const Duration(seconds: 25), onTimeout: () => false);
     } on TimeoutException {
       success = false;
-      _errorMessage =
-          'چوونەژوورەوە بە گووگڵ کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.';
+      _errorMessage = _l(
+        lang,
+        en: 'Google sign-in timed out. Please check your internet connection.',
+        ar: 'انتهت مهلة تسجيل الدخول عبر جوجل. يرجى التحقق من اتصالك بالإنترنت.',
+        ku: 'چوونەژوورەوە بە گووگڵ کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.',
+      );
     } catch (e) {
       success = false;
-      _errorMessage =
-          'هەڵە لە چوونەژوورەوە بە گووگڵ: ${e.toString().replaceAll('Exception: ', '')}';
+      final cleanErr = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = _l(
+        lang,
+        en: 'Google sign-in error: $cleanErr',
+        ar: 'خطأ في تسجيل الدخول عبر جوجل: $cleanErr',
+        ku: 'هەڵە لە چوونەژوورەوە بە گووگڵ: $cleanErr',
+      );
     } finally {
       if (mounted && !success) {
         setState(() {
@@ -214,6 +287,7 @@ class _LoginScreenState extends State<LoginScreen>
       _errorMessage = null;
     });
 
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     bool success = false;
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
@@ -222,12 +296,21 @@ class _LoginScreenState extends State<LoginScreen>
           .timeout(const Duration(seconds: 25), onTimeout: () => false);
     } on TimeoutException {
       success = false;
-      _errorMessage =
-          'چوونەژوورەوە بە ئەپڵ کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.';
+      _errorMessage = _l(
+        lang,
+        en: 'Apple sign-in timed out. Please check your internet connection.',
+        ar: 'انتهت مهلة تسجيل الدخول عبر آبل. يرجى التحقق من اتصالك بالإنترنت.',
+        ku: 'چوونەژوورەوە بە ئەپڵ کاتی بەسەرچوو. تکایە هێڵی ئینتەرنێتەکەت بپشکنە.',
+      );
     } catch (e) {
       success = false;
-      _errorMessage =
-          'هەڵە لە چوونەژوورەوە بە ئەپڵ: ${e.toString().replaceAll('Exception: ', '')}';
+      final cleanErr = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = _l(
+        lang,
+        en: 'Apple sign-in error: $cleanErr',
+        ar: 'خطأ في تسجيل الدخول عبر آبل: $cleanErr',
+        ku: 'هەڵە لە چوونەژوورەوە بە ئەپڵ: $cleanErr',
+      );
     } finally {
       if (mounted && !success) {
         setState(() {
@@ -265,6 +348,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _showIpAppealSheet() {
     final noteCtrl = TextEditingController();
+    final lang = Provider.of<LanguageProvider>(context, listen: false);
     bool isSubmitting = false;
 
     showModalBottomSheet(
@@ -275,7 +359,7 @@ class _LoginScreenState extends State<LoginScreen>
         builder: (ctx, setSheetState) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           return Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: lang.textDirection,
             child: Container(
               padding: EdgeInsets.only(
                 top: 20,
@@ -304,17 +388,22 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.contact_support_rounded,
                         color: Color(0xFF7D2AE8),
                         size: 24,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'داواکاریی نوێکردنەوەی IP 🌐',
-                        style: TextStyle(
+                        _l(
+                          lang,
+                          en: 'IP Reset Request 🌐',
+                          ar: 'طلب تحديث عنوان IP 🌐',
+                          ku: 'داواکاریی نوێکردنەوەی IP 🌐',
+                        ),
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -322,9 +411,14 @@ class _LoginScreenState extends State<LoginScreen>
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'ئەگەر هێڵی ئینتەرنێت یان مۆبایلت گۆڕیوە، هۆکارەکەی بنووسە تا بەڕێوەبەر پێداچوونەوەی بۆ بکات.',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey),
+                  Text(
+                    _l(
+                      lang,
+                      en: 'If you changed your internet connection or phone, write the reason so an admin can review it.',
+                      ar: 'إذا قمت بتغيير اتصال الإنترنت أو هاتفك، اكتب السبب ليقوم المسؤول بمراجعته.',
+                      ku: 'ئەگەر هێڵی ئینتەرنێت یان مۆبایلت گۆڕیوە، هۆکارەکەی بنووسە تا بەڕێوەبەر پێداچوونەوەی بۆ بکات.',
+                    ),
+                    style: const TextStyle(fontSize: 12.5, color: Colors.grey),
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -332,8 +426,12 @@ class _LoginScreenState extends State<LoginScreen>
                     maxLines: 3,
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
-                      hintText:
-                          'نموونە: هێڵی ئینتەرنێتم گۆڕیوە، تکایە ڕێگەم پێبدەن...',
+                      hintText: _l(
+                        lang,
+                        en: 'Example: I changed my internet provider, please allow access...',
+                        ar: 'مثال: قمت بتغيير مزود الإنترنت، يرجى السماح بالدخول...',
+                        ku: 'نموونە: هێڵی ئینتەرنێتم گۆڕیوە، تکایە ڕێگەم پێبدەن...',
+                      ),
                       hintStyle: const TextStyle(
                         fontSize: 12,
                         color: Colors.grey,
@@ -391,11 +489,16 @@ class _LoginScreenState extends State<LoginScreen>
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 if (mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    SnackBar(
                                       content: Text(
-                                        '✅ داواکارییەکەت بۆ ئەدمین نێردرا. دوای پێداچوونەوە دەتوانیت بچیتە ژوورەوە.',
+                                        _l(
+                                          lang,
+                                          en: '✅ Your request has been sent to the admin. You can sign in after review.',
+                                          ar: '✅ تم إرسال طلبك إلى المسؤول. يمكنك تسجيل الدخول بعد المراجعة.',
+                                          ku: '✅ داواکارییەکەت بۆ ئەدمین نێردرا. دوای پێداچوونەوە دەتوانیت بچیتە ژوورەوە.',
+                                        ),
                                       ),
-                                      backgroundColor: Color(0xFF10B981),
+                                      backgroundColor: const Color(0xFF10B981),
                                     ),
                                   );
                                 }
@@ -405,7 +508,12 @@ class _LoginScreenState extends State<LoginScreen>
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        '❌ ناردن سەرکەوتوو نەبوو: ${e.toString()}',
+                                        _l(
+                                          lang,
+                                          en: '❌ Failed to send: ${e.toString()}',
+                                          ar: '❌ فشل الإرسال: ${e.toString()}',
+                                          ku: '❌ ناردن سەرکەوتوو نەبوو: ${e.toString()}',
+                                        ),
                                       ),
                                       backgroundColor: Colors.redAccent,
                                     ),
@@ -429,9 +537,16 @@ class _LoginScreenState extends State<LoginScreen>
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'ناردنی داواکاری بۆ ئەدمین',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                          : Text(
+                              _l(
+                                lang,
+                                en: 'Send Request to Admin',
+                                ar: 'إرسال الطلب إلى المسؤول',
+                                ku: 'ناردنی داواکاری بۆ ئەدمین',
+                              ),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                     ),
                   ),
@@ -583,9 +698,14 @@ class _LoginScreenState extends State<LoginScreen>
                                       Icons.send_rounded,
                                       size: 15,
                                     ),
-                                    label: const Text(
-                                      'ناردنی داواکاری بۆ ئەدمین 📩',
-                                      style: TextStyle(
+                                    label: Text(
+                                      _l(
+                                        langProvider,
+                                        en: 'Send Request to Admin 📩',
+                                        ar: 'إرسال طلب إلى المسؤول 📩',
+                                        ku: 'ناردنی داواکاری بۆ ئەدمین 📩',
+                                      ),
+                                      style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -637,13 +757,23 @@ class _LoginScreenState extends State<LoginScreen>
                                     validator: (value) {
                                       if (value == null ||
                                           value.trim().isEmpty) {
-                                        return 'تکایە ئیمەیڵ بنووسە';
+                                        return _l(
+                                          langProvider,
+                                          en: 'Please enter your email',
+                                          ar: 'يرجى إدخال بريدك الإلكتروني',
+                                          ku: 'تکایە ئیمەیڵ بنووسە',
+                                        );
                                       }
                                       final emailRegex = RegExp(
                                         r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
                                       );
                                       if (!emailRegex.hasMatch(value.trim())) {
-                                        return 'تکایە ئیمەیڵێکی دروست بنووسە (نموونە: student@zanko.edu)';
+                                        return _l(
+                                          langProvider,
+                                          en: 'Please enter a valid email (e.g. student@zanko.edu)',
+                                          ar: 'يرجى إدخال بريد إلكتروني صالح (مثال: student@zanko.edu)',
+                                          ku: 'تکایە ئیمەیڵێکی دروست بنووسە (نموونە: student@zanko.edu)',
+                                        );
                                       }
                                       return null;
                                     },
@@ -660,10 +790,20 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                                     validator: (value) {
                                       if (value == null || value.isEmpty) {
-                                        return 'تکایە وشەی نهێنی بنووسە';
+                                        return _l(
+                                          langProvider,
+                                          en: 'Please enter your password',
+                                          ar: 'يرجى إدخال كلمة المرور',
+                                          ku: 'تکایە وشەی نهێنی بنووسە',
+                                        );
                                       }
                                       if (value.length < 6) {
-                                        return 'وشەی نهێنی لانی کەم ٦ پیت بێت';
+                                        return _l(
+                                          langProvider,
+                                          en: 'Password must be at least 6 characters',
+                                          ar: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
+                                          ku: 'وشەی نهێنی لانی کەم ٦ پیت بێت',
+                                        );
                                       }
                                       return null;
                                     },
@@ -690,7 +830,12 @@ class _LoginScreenState extends State<LoginScreen>
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: Text(
-                                        'وشەی نهێنیت لەبیرچووە؟',
+                                        _l(
+                                          langProvider,
+                                          en: 'Forgot password?',
+                                          ar: 'نسيت كلمة المرور؟',
+                                          ku: 'وشەی نهێنیت لەبیرچووە؟',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
@@ -715,9 +860,14 @@ class _LoginScreenState extends State<LoginScreen>
                                                   () => _isLoading = false,
                                                 );
                                               },
-                                              child: const Text(
-                                                'پەشیمانبوونەوە / هەڵوەشاندنەوە',
-                                                style: TextStyle(
+                                              child: Text(
+                                                _l(
+                                                  langProvider,
+                                                  en: 'Cancel',
+                                                  ar: 'إلغاء',
+                                                  ku: 'پەشیمانبوونەوە / هەڵوەشاندنەوە',
+                                                ),
+                                                style: const TextStyle(
                                                   fontSize: 13,
                                                   color: Colors.grey,
                                                   fontWeight: FontWeight.w600,
@@ -797,8 +947,13 @@ class _LoginScreenState extends State<LoginScreen>
                                                   Icons.apple,
                                                   size: 24,
                                                 ),
-                                                label: const Text(
-                                                  'چوونەژوورەوە بە ئەپڵ (Apple)',
+                                                label: Text(
+                                                  _l(
+                                                    langProvider,
+                                                    en: 'Continue with Apple',
+                                                    ar: 'تسجيل الدخول عبر Apple',
+                                                    ku: 'چوونەژوورەوە بە ئەپڵ (Apple)',
+                                                  ),
                                                 ),
                                                 style: OutlinedButton.styleFrom(
                                                   minimumSize: const Size(
@@ -865,7 +1020,12 @@ class _LoginScreenState extends State<LoginScreen>
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'هەژمارت نییە؟ ',
+                                        _l(
+                                          langProvider,
+                                          en: "Don't have an account? ",
+                                          ar: 'ليس لديك حساب؟ ',
+                                          ku: 'هەژمارت نییە؟ ',
+                                        ),
                                         style: TextStyle(
                                           color: theme.colorScheme.onSurface
                                               .withValues(alpha: 0.7),
@@ -882,7 +1042,12 @@ class _LoginScreenState extends State<LoginScreen>
                                           );
                                         },
                                         child: Text(
-                                          'دروستکردنی هەژمار',
+                                          _l(
+                                            langProvider,
+                                            en: 'Create Account',
+                                            ar: 'إنشاء حساب',
+                                            ku: 'دروستکردنی هەژمار',
+                                          ),
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: theme.colorScheme.primary,

@@ -18,6 +18,14 @@ class NavigationShell extends StatefulWidget {
   /// Global notifier to show/hide the bottom navigation bar from any child view.
   static final ValueNotifier<bool> hideBottomNav = ValueNotifier<bool>(false);
 
+  /// Global notifier to switch tabs from any child screen (e.g. Home -> AI Tutor).
+  static final ValueNotifier<int> tabNotifier = ValueNotifier<int>(0);
+
+  static void switchTab(int index) {
+    hideBottomNav.value = false;
+    tabNotifier.value = index;
+  }
+
   @override
   State<NavigationShell> createState() => _NavigationShellState();
 }
@@ -33,9 +41,18 @@ class _NavigationShellState extends State<NavigationShell> {
     ProfileScreen(),
   ];
 
+  void _onExternalTabChange() {
+    final target = NavigationShell.tabNotifier.value;
+    if (mounted && target != _selectedIndex) {
+      setState(() => _selectedIndex = target);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    NavigationShell.tabNotifier.value = _selectedIndex;
+    NavigationShell.tabNotifier.addListener(_onExternalTabChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppVersionService().startListening((updateInfo) {
         if (mounted && updateInfo.isUpdateAvailable && updateInfo.isForced) {
@@ -51,10 +68,17 @@ class _NavigationShellState extends State<NavigationShell> {
     });
   }
 
+  @override
+  void dispose() {
+    NavigationShell.tabNotifier.removeListener(_onExternalTabChange);
+    super.dispose();
+  }
+
   void _onItemTapped(int index) {
     if (NavigationShell.hideBottomNav.value) {
       NavigationShell.hideBottomNav.value = false;
     }
+    NavigationShell.tabNotifier.value = index;
     setState(() => _selectedIndex = index);
   }
 
@@ -85,7 +109,8 @@ class _NavigationShellState extends State<NavigationShell> {
           bottomNavigationBar: ValueListenableBuilder<bool>(
             valueListenable: NavigationShell.hideBottomNav,
             builder: (context, hide, child) {
-              final navHeight = 90.0 + MediaQuery.of(context).padding.bottom;
+              final systemBottom = MediaQuery.of(context).padding.bottom;
+              final navHeight = 78.0 + systemBottom;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeInOutCubic,
@@ -103,9 +128,12 @@ class _NavigationShellState extends State<NavigationShell> {
                       opacity: hide ? 0.0 : 1.0,
                       child: IgnorePointer(
                         ignoring: hide,
-                        child: GlassBottomNavigation(
-                          currentIndex: _selectedIndex,
-                          onTap: _onItemTapped,
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: systemBottom),
+                          child: GlassBottomNavigation(
+                            currentIndex: _selectedIndex,
+                            onTap: _onItemTapped,
+                          ),
                         ),
                       ),
                     ),
