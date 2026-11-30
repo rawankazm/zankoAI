@@ -49,11 +49,11 @@ class _LoginScreenState extends State<LoginScreen>
     // Automatically animate the form fields in since role is pre-selected
     _animController.forward();
 
-    // If user is already authenticated (e.g. restored session), auto-navigate
+    // If user is already authenticated with a real account (not guest), auto-navigate
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = Provider.of<AuthService>(context, listen: false);
-      if (auth.isAuthenticated) {
+      if (auth.isAuthenticated && auth.currentUser?.isGuest != true) {
         _navigateAfterAuth();
       }
     });

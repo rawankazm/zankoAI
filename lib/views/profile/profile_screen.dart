@@ -2588,45 +2588,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              CupertinoIcons.arrow_2_circlepath,
-              size: 20,
-              color: ZankoColors.primary,
-            ),
-            tooltip: _l(
-              langProvider,
-              en: 'Refresh',
-              ar: 'تحديث',
-              ku: 'نوێکردنەوە',
-            ),
-            onPressed: () async {
-              await authService.reloadUser();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      user?.isVip == true
-                          ? _l(
-                              langProvider,
-                              en: 'Profile refreshed: VIP Membership active 👑',
-                              ar: 'تم تحديث الملف الشخصي: عضوية VIP نشطة 👑',
-                              ku: 'پڕۆفایل نوێکرایەوە: ئەندامی VIP چالاکە 👑',
-                            )
-                          : _l(
-                              langProvider,
-                              en: 'Profile refreshed ✅',
-                              ar: 'تم تحديث الملف الشخصي ✅',
-                              ku: 'پڕۆفایل نوێکرایەوە ✅',
-                            ),
-                    ),
-                    duration: const Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            },
-          ),
           if (!isGuest)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
